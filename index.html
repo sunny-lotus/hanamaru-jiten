@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>はなまるじてん</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Klee+One:wght@600&display=swap" rel="stylesheet">
+<style>
+/* きまり：紙・すみ色の線2px・角14px・文字 13/16/20/28・余白 8の倍数・さわれる ものだけ 囲む */
+:root{--paper:#fbf7f0;--ink:#2b2118;--mute:#75695c;--line:#d9cdbb;--white:#fff;--r:14px;--t:#4f9a5b;--ts:#e3f0df}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{font-family:"BIZ UDPGothic",sans-serif;font-size:16px;line-height:1.7;color:var(--ink);background:#cfe3c9;word-break:keep-all;overflow-wrap:anywhere}
+.k{font-family:"Klee One",serif;font-weight:600}
+rt{font-family:"BIZ UDPGothic",sans-serif;font-weight:400;font-size:.5em}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--t);outline-offset:2px}
+.lift{border:2px solid var(--ink);border-radius:var(--r);background:var(--white);font-size:16px;font-weight:700;padding:0 16px;min-height:40px;transition:transform .18s cubic-bezier(.3,1.6,.5,1),box-shadow .18s}
+.lift:hover{transform:translateY(-3px);box-shadow:0 4px 0 var(--ink)}
+.lift:active{transform:translateY(1px);box-shadow:none;transition-duration:.06s}
+.lift.s{font-size:13px;min-height:32px;padding:0 8px}
+
+/* 本（見開き） */
+main{min-height:100vh;display:grid;place-items:center;padding:16px 64px 24px 24px}
+.book{position:relative;width:min(1200px,100%);height:min(720px,calc(100vh - 40px));display:grid;grid-template-columns:5fr 7fr;background:var(--paper);border:2px solid var(--ink);border-radius:var(--r);box-shadow:8px 8px 0 var(--ink)}
+.page{min-width:0;min-height:0;display:flex;flex-direction:column}
+.l{padding:16px 24px;gap:8px;border-right:2px solid var(--line)}
+.r{padding:16px 40px;position:relative}
+
+/* 左：さがす */
+h1{margin:0;font-size:28px;line-height:1.4;white-space:nowrap}
+h1 span{display:inline-block;animation:yura 3.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.4s)}
+@keyframes yura{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-4px) rotate(1.5deg)}}
+.find{display:flex;gap:8px;align-items:center}
+.find input{flex:1;min-width:0;font-size:20px;font-weight:700;border:2px solid var(--ink);border-radius:var(--r);background:var(--white);padding:0 16px;height:48px}
+.find input::placeholder{color:var(--mute);font-weight:400;font-size:16px}
+.modes{display:flex;gap:8px}
+.modes button{flex:1;padding:0;white-space:nowrap}
+.msg .lift{color:var(--ink)}
+.modes button[aria-pressed="true"],.chars button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.chars{display:flex;gap:8px}
+.chars button{flex:1;max-width:64px;padding:0;font-size:20px}
+.msg{margin:0;font-size:13px;color:var(--mute)}
+.hits{list-style:none;margin:0;padding:0;overflow:auto;flex:1;min-height:0;border-top:2px solid var(--line)}
+.hits button{display:flex;flex-wrap:wrap;width:100%;align-items:baseline;gap:0 16px;text-align:left;border:0;border-bottom:2px dotted var(--line);background:transparent;padding:8px;min-height:48px;font-size:20px;line-height:1.5}
+.hits button small{font-size:16px;color:var(--mute)}
+.hits button:hover,.hits button[aria-current="true"]{background:var(--ts)}
+.hits button:focus-visible{outline-offset:-3px}
+.hits.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-content:start;padding:16px 4px 8px}
+.hits.pick button{display:block;text-align:center;border:2px solid var(--ink);background:var(--white);padding:0;min-height:56px;line-height:1.9;font-size:16px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:auto 0 8px;padding-top:8px;font-size:13px;font-weight:700;color:var(--mute)}
+.tags .lift{color:var(--ink);line-height:2}
+.hits p{margin:8px;font-size:16px}
+.memo-tools{display:flex;gap:8px}
+
+/* 右：ことばの ページ */
+.entry{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.head{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:var(--mute);min-height:40px}
+.head .lift{margin-left:auto;color:var(--ink);flex:none}
+.entry h2{margin:0;font-size:28px;line-height:1.9}
+.entry dl{margin:0}
+.entry dt{font-size:13px;font-weight:700;color:var(--t);filter:brightness(.75)}
+.entry dd{margin:0 0 8px;font-size:20px;line-height:1.8}
+.entry mark{background:linear-gradient(transparent 60%,#ffe08a 60%);color:inherit}
+.says{display:flex;gap:16px;align-items:center;margin-top:8px}
+.says img{height:96px;width:96px;object-fit:contain;flex:none}
+.says p{margin:0;font-size:16px;line-height:1.9}
+.says .label{font-family:"BIZ UDPGothic",sans-serif;font-size:13px;font-weight:700;color:var(--mute)}
+.syn{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.syn .lift{line-height:1.9}
+.foot{display:flex;gap:8px;align-items:center;padding-top:8px;border-top:2px solid var(--line)}
+.foot .mid{margin:0 auto;font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:center}
+.ribbon{position:absolute;left:8px;top:-2px;width:24px;height:72px;background:#e2654a;border:2px solid var(--ink);border-top:0;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
+.none{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;font-size:20px}
+.none img{height:120px}
+.none p{margin:0;line-height:1.9}
+
+/* 右はしの つめ */
+.tabs{position:absolute;left:100%;top:24px;bottom:24px;display:flex;flex-direction:column;gap:8px}
+.tabs button{flex:1;max-height:56px;width:40px;border:2px solid var(--ink);border-left:0;border-radius:0 8px 8px 0;background:var(--white);font-size:16px;font-weight:700;padding:0;transition:width .18s}
+.tabs button:nth-child(odd){background:#fde3da}
+.tabs button:hover{width:48px}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+
+@media (max-width:820px){
+  main{padding:8px 8px 16px;place-items:start stretch}
+  .book{display:flex;flex-direction:column;height:auto;box-shadow:none}
+  .tabs{position:static;order:-1;flex-direction:row;gap:0;padding:8px 8px 0}
+  .tabs button,.tabs button:hover{width:auto;height:40px;border-left:2px solid var(--ink);border-radius:8px;margin-left:-2px}
+  .l{padding:8px 16px 16px;border-right:0;border-bottom:2px solid var(--line)}
+  .modes{gap:4px}
+  .hits{flex:none;max-height:240px}
+  .hits.pick{max-height:none;padding:16px 0 0}
+  .r{padding:8px 16px 16px;scroll-margin-top:8px}
+  .entry{overflow:visible}
+  .says img{height:72px;width:72px}
+  .ribbon{left:auto;right:8px;top:56px;height:48px}
+}
+@media (prefers-reduced-motion:reduce){.lift,.tabs button{transition:none}h1 span{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="book">
+    <section class="page l" aria-label="ことばを さがす">
+      <h1 class="k" aria-label="はなまるじてん"></h1>
+      <div class="find">
+        <input id="q" type="search" placeholder="ひらがなで 入れてね" aria-label="しらべたい ことば" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <div class="modes" id="modes"></div>
+      <div class="chars" id="chars"></div>
+      <p class="msg" id="msg" role="status"></p>
+      <div class="memo-tools" id="tools" hidden></div>
+      <ul class="hits" id="hits"></ul>
+    </section>
+    <section class="page r" id="right" aria-label="ことばの ページ">
+      <div class="ribbon" id="ribbon" hidden></div>
+      <article class="entry" id="entry"></article>
+      <div class="foot" id="foot"></div>
+    </section>
+    <nav class="tabs" id="tabs" aria-label="五十音の つめ"></nav>
+  </div>
+</main>
+
+<script src="common/words.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const ruby = (s) => esc(s).replace(/([一-鿿々]+)《([^》]+)》/g, "<ruby>$1<rt>$2</rt></ruby>").replace(/【/g, "<mark>").replace(/】/g, "</mark>");
+const plain = (s) => s.replace(/《[^》]+》/g, "").replace(/ /g, "");
+const toHira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+// 五十音の ならびに する ため、だく点・小さい字・のばす音を そろえる
+const SMALL = { ぁ: "あ", ぃ: "い", ぅ: "う", ぇ: "え", ぉ: "お", っ: "つ", ゃ: "や", ゅ: "ゆ", ょ: "よ" };
+const fold = (s) => toHira(s).normalize("NFD").replace(/[゙゚]/g, "").replace(/[ぁぃぅぇぉっゃゅょ]/g, (c) => SMALL[c]).replace(/ー/g, "");
+
+const WORDS = DATA.map((d) => { const [y, w, imi] = d, [rei, nita, hana, ok] = d.length > 4 ? d.slice(3, 7) : ["", "", "", 0]; return { y: toHira(y), yomi: y, w, p: plain(w), imi, rei, nita, hana, ok, nakama: d[d.length - 1], f: fold(y) }; })
+  .sort((a, b) => (a.f < b.f ? -1 : a.f > b.f ? 1 : a.y < b.y ? -1 : a.y > b.y ? 1 : 0));
+WORDS.forEach((w, i) => { w.i = i; w.id = w.p + "|" + w.yomi; });
+const BY_ID = new Map(WORDS.map((w) => [w.id, w]));
+const ROWS = { あ: "あいうえお", か: "かきくけこ", さ: "さしすせそ", た: "たちつてと", な: "なにぬねの", は: "はひふへほ", ま: "まみむめも", や: "やゆよ", ら: "らりるれろ", わ: "わをん" };
+
+// きろくは この 端末の 中だけ
+const load = (k) => { try { return JSON.parse(localStorage.getItem("hanamaru-jiten-" + k)) || []; } catch { return []; } };
+const save = (k, v) => { try { localStorage.setItem("hanamaru-jiten-" + k, JSON.stringify(v)); } catch {} };
+let hist = load("rekishi"), fav = load("shiori"), memo = load("memo");
+
+const MODES = { find: "さがす", nakama: "なかま", hist: "れきし", fav: "しおり", memo: "メモ" };
+let mode = "find", row = "あ", ch = "", group = -1, gRow = "", cur = null, today = false, wipe = false;
+
+// 入れて いる とちゅうの ローマ字（「kあ」の k など）は 見ない
+const query = () => toHira($("q").value.normalize("NFKC")).replace(/[a-z]+$/i, "").replace(/\s/g, "");
+function search(q) {
+  const a = WORDS.filter((w) => w.y.startsWith(q) || w.p.startsWith(q));
+  const b = WORDS.filter((w) => !a.includes(w) && q.length > 1 && (w.y.includes(q) || w.p.includes(q)));
+  return a.sort((x, y) => (y.y === q) - (x.y === q) || x.i - y.i).concat(b);
+}
+// のって いない とき：はじめの 2文字 以上が 同じ ことば（「あわてて」→「あわてる」）
+function near(q) {
+  for (let n = q.length - 1; n >= 2; n--) {
+    const s = q.slice(0, n), hit = WORDS.filter((w) => w.y.startsWith(s) || w.p.startsWith(s));
+    if (hit.length) return hit.slice(0, 8);
+  }
+  return [];
+}
+
+function item(w) {
+  return `<li><button type="button" class="k" data-i="${w.i}" aria-current="${w === cur}">${w.yomi}${w.p !== w.yomi ? `<small>${esc(w.p)}</small>` : ""}</button></li>`;
+}
+function drawLeft(keep) {
+  const q = query(), top = $("hits").scrollTop;
+  let list = [], msg = "", empty = "";
+  $("tools").hidden = mode !== "memo" || !memo.length;
+  $("chars").hidden = mode !== "find" || !!q;
+  if (mode === "find" && q) {
+    list = search(q);
+    if (list.length) msg = `${list.length}こ 見《み》つかったよ`;
+    else { list = near(q); msg = list.length ? "ぴったりの ことばは なかったよ。にて いるのは これかな？" : "見《み》つからなかったよ"; }
+  } else if (mode === "find") {
+    list = WORDS.filter((w) => (ch ? w.f[0] === ch : ROWS[row].includes(w.f[0])));
+    msg = `「${ch || row + "行《ぎょう》"}」の ことば ${list.length}こ`;
+  } else if (mode === "nakama") {
+    const all = WORDS.filter((w) => w.nakama.includes(group));
+    list = gRow ? all.filter((w) => ROWS[gRow].includes(w.f[0])) : all;
+    msg = group < 0 ? "どの なかまを 見《み》る？" : `${NAKAMA[group]}${gRow ? `の 「${gRow}行《ぎょう》」` : ""} ${list.length}こ`;
+    empty = group < 0 ? "" : "この 行《ぎょう》には ないよ。";
+  } else if (mode === "hist" || mode === "fav") {
+    list = (mode === "hist" ? hist : fav).map((id) => BY_ID.get(id)).filter(Boolean);
+    msg = mode === "hist" ? "さいきん 引《ひ》いた ことば" : "しおりを はさんだ ことば";
+    empty = mode === "hist" ? "まだ ないよ。ことばを 引《ひ》いて みよう。" : "まだ ないよ。ことばの ページの 「しおりを はさむ」を おしてね。";
+  } else {
+    msg = "先生《せんせい》への メモ（この 端末《たんまつ》の 中《なか》）";
+    empty = "まだ ないよ。";
+  }
+  $("msg").innerHTML = (mode === "nakama" && group >= 0 ? `<button type="button" class="lift s" data-g="-1">なかまを えらぶ</button> ` : "") + ruby(msg);
+  const pick = mode === "nakama" && group < 0;
+  $("hits").classList.toggle("pick", pick);
+  $("hits").innerHTML = pick ? NAKAMA.map((n, i) => `<li><button type="button" class="lift k" data-g="${i}">${ruby(n)}</button></li>`).join("") : mode === "memo" && memo.length
+    ? memo.map((m) => { const w = m.id && BY_ID.get(m.id); return w ? `<li><button type="button" class="k" data-i="${w.i}">${esc(w.p)}<small>おかしいよ</small></button></li>` : `<li><p class="k">${esc(m.q || "")} <small class="msg">のって いない</small></p></li>`; }).join("")
+    : list.map(item).join("") || (empty ? `<li><p>${ruby(empty)}</p></li>` : "");
+  if (keep) $("hits").scrollTop = top; else $("hits").scrollTop = 0;
+  $("modes").innerHTML = Object.entries(MODES).map(([k, t]) => `<button type="button" class="lift s" data-m="${k}" aria-pressed="${k === mode}">${esc(plain(t))}</button>`).join("");
+  $("chars").innerHTML = [...ROWS[row]].filter((c) => WORDS.some((w) => w.f[0] === c)).map((c) => `<button type="button" class="lift k" data-c="${c}" aria-pressed="${c === ch}">${c}</button>`).join("");
+  $("tabs").innerHTML = Object.keys(ROWS).map((r) => `<button type="button" data-r="${r}" aria-label="${r}行" aria-pressed="${mode === "nakama" ? r === gRow : mode === "find" && !q && r === row}">${r}</button>`).join("");
+  $("tools").innerHTML = `<button type="button" class="lift s" data-t="copy">コピーする</button><button type="button" class="lift s" data-t="wipe">${wipe ? "ほんとうに けす" : "ぜんぶ けす"}</button>`;
+  return list;
+}
+
+// 「にた ことば」は、のって いれば おすと とべる。（ ）の 中は そえ書き
+function synHTML(w) {
+  return w.nita.split(/、(?![^（]*）)/).map((s) => {
+    const [, t, note] = s.match(/^([^（]*)(（.*）)?$/) || [, s, ""];
+    const p = plain(t), hit = WORDS.find((x) => x !== w && x.p === p) || WORDS.find((x) => x !== w && x.yomi === p);
+    return `<span>${hit ? `<button type="button" class="lift k" data-i="${hit.i}">${ruby(t)}</button>` : ruby(t)}${note ? ` <span class="msg">${ruby(note)}</span>` : ""}</span>`;
+  }).join("");
+}
+function drawRight() {
+  const w = cur, q = query();
+  $("ribbon").hidden = !w || !fav.includes(w.id);
+  $("foot").hidden = !w;
+  if (!w) {
+    const done = memo.some((m) => m.q === q);
+    $("entry").innerHTML = `<div class="none k"><img src="common/img/hana-komatta.png" alt="">
+      <p>${ruby(`「${q}」は まだ のって いないよ。`)}</p>
+      <button type="button" class="lift" id="noko" ${done ? "disabled" : ""}>${ruby(done ? "メモに のこしたよ" : "先生《せんせい》への メモに のこす")}</button></div>`;
+    return;
+  }
+  $("entry").innerHTML = `<div class="head"><span>${today ? "きょうの ことば" : w.yomi}</span><button type="button" class="lift s" id="shiori" aria-pressed="${fav.includes(w.id)}">${fav.includes(w.id) ? "しおりを はずす" : "しおりを はさむ"}</button></div>
+    <h2 class="k">${ruby(w.w)}</h2>
+    <dl>
+      <dt>いみ</dt><dd class="k">${ruby(w.imi)}</dd>
+      ${w.rei ? `<dt>つかいかた</dt><dd class="k">${ruby(w.rei)}</dd>` : ""}
+    </dl>
+    ${w.hana ? `    <div class="says"><img src="common/img/niji.png" alt="にじまらいおん"><div><span class="label">にた ことば</span><div class="syn k">${synHTML(w)}</div></div></div>
+    <div class="says"><img src="common/img/hana-happy.png" alt="はなまらいおん"><p class="k">${ruby(w.hana)}</p></div>` : ""}
+    <div class="tags"><span>なかま</span>${w.nakama.map((i) => `<button type="button" class="lift s" data-g="${i}">${ruby(NAKAMA[i])}</button>`).join("")}</div>`;
+  const said = memo.some((m) => m.id === w.id);
+  $("foot").innerHTML = `<button type="button" class="lift s" data-i="${(w.i + WORDS.length - 1) % WORDS.length}" aria-label="まえの ことば">まえ</button>
+    <span class="mid">${w.ok ? "" : `${ruby("先生《せんせい》チェック まえ")}<button type="button" class="lift s" id="okashii" ${said ? "disabled" : ""}>${said ? "メモに のこしたよ" : "おかしいよ"}</button>`}</span>
+    <button type="button" class="lift s" data-i="${(w.i + 1) % WORDS.length}" aria-label="つぎの ことば">つぎ</button>`;
+}
+function open(w, fromUser = true) {
+  cur = w; today = !fromUser;
+  if (fromUser) { hist = [w.id, ...hist.filter((x) => x !== w.id)].slice(0, 50); save("rekishi", hist); }
+  drawRight(); $("entry").scrollTop = 0;
+  document.querySelectorAll("#hits button").forEach((b) => b.setAttribute("aria-current", +b.dataset.i === w.i));
+  if (fromUser && matchMedia("(max-width:820px)").matches) $("right").scrollIntoView({ block: "start" });
+}
+
+$("q").addEventListener("input", () => {
+  mode = "find";
+  const q = query(), list = drawLeft();
+  if (!q) return;
+  // 打って いる あいだは れきしに 入れない
+  if (search(q).length) { cur = list[0]; today = false; } else cur = null;
+  drawRight(); drawLeft();
+});
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && cur && query()) open(cur); });
+$("modes").addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (!b) return; mode = b.dataset.m; wipe = false; if (mode === "nakama") { group = -1; gRow = ""; } $("q").value = ""; drawLeft(); if (!cur) startWord(); });
+$("tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-r]"); if (!b) return;
+  // なかまを 見て いる ときは、その 中を 行で しぼる
+  if (mode === "nakama" && group >= 0) { gRow = gRow === b.dataset.r ? "" : b.dataset.r; drawLeft(); return; }
+  row = b.dataset.r; ch = ""; mode = "find"; $("q").value = ""; drawLeft(); if (!cur) startWord(); });
+$("chars").addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (!b) return; ch = ch === b.dataset.c ? "" : b.dataset.c; drawLeft(); });
+function openGroup(i) { mode = "nakama"; group = i; gRow = ""; $("q").value = ""; drawLeft(); if (!cur) startWord(); }
+$("msg").addEventListener("click", (e) => { if (e.target.closest("[data-g]")) openGroup(-1); });
+$("hits").addEventListener("click", (e) => { const g = e.target.closest("[data-g]"); if (g) { openGroup(+g.dataset.g); return; } const b = e.target.closest("[data-i]"); if (b) open(WORDS[+b.dataset.i]); });
+$("tools").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-t]"); if (!b) return;
+  if (b.dataset.t === "wipe") { if (wipe) { memo = []; save("memo", memo); wipe = false; if (cur) drawRight(); } else wipe = true; drawLeft(); return; }
+  const text = memo.map((m) => (m.id ? `おかしいよ：${m.id.split("|")[0]}` : `のっていない：${m.q}`)).join("\n");
+  let ok = true;
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); ok = document.execCommand("copy"); t.remove(); }
+  b.textContent = ok ? "コピーしたよ" : "コピーできなかったよ";
+});
+$("right").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.g) { openGroup(+b.dataset.g); if (matchMedia("(max-width:820px)").matches) scrollTo(0, 0); }
+  else if (b.dataset.i) {
+    const w = WORDS[+b.dataset.i];
+    // つぎ・まえや にた ことばで とんだ ときは、左の ページも その ところを ひらく
+    mode = "find"; $("q").value = ""; row = Object.keys(ROWS).find((r) => ROWS[r].includes(w.f[0])); ch = "";
+    drawLeft(); open(w);
+    const li = $("hits").querySelector(`[data-i="${w.i}"]`); if (li) $("hits").scrollTop = li.offsetTop - $("hits").offsetTop - 96;
+  } else if (b.id === "shiori") {
+    fav = fav.includes(cur.id) ? fav.filter((x) => x !== cur.id) : [cur.id, ...fav]; save("shiori", fav); drawRight(); if (mode === "fav") drawLeft(true);
+  } else if (b.id === "okashii") { memo = [{ id: cur.id }, ...memo]; save("memo", memo); drawRight(); if (mode === "memo") drawLeft(true); }
+  else if (b.id === "noko") { memo = [{ q: query() }, ...memo]; save("memo", memo); drawRight(); }
+});
+
+// はじめは「きょうの ことば」（日づけで きまる）
+function startWord() {
+  const d = new Date(), n = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+  const list = WORDS.filter((w) => w.rei); // ひろがり語は 出さない
+  open(list[(n * 389) % list.length], false);
+}
+document.querySelector("h1").innerHTML = [..."はなまるじてん"].map((c, i) => `<span aria-hidden="true" style="--i:${i}">${c}</span>`).join("");
+drawLeft(); startWord();
+</script>
+</body>
+</html>
