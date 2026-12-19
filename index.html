@@ -158,7 +158,7 @@ const load = (k) => { try { return JSON.parse(localStorage.getItem("hanamaru-jit
 const save = (k, v) => { try { localStorage.setItem("hanamaru-jiten-" + k, JSON.stringify(v)); } catch {} };
 let hist = load("rekishi"), fav = load("shiori"), memo = load("memo");
 
-const MODES = { find: "さがす", nakama: "なかま", hist: "れきし", fav: "しおり", memo: "メモ" };
+const MODES = { find: "さがす", nakama: "なかま", hist: "りれき", fav: "しおり", memo: "メモ" };
 let mode = "find", row = "あ", ch = "", group = -1, gRow = "", cur = null, today = false, wipe = false;
 
 // 入れて いる とちゅうの ローマ字（「kあ」の k など）は 見ない
@@ -270,7 +270,7 @@ $("q").addEventListener("input", () => {
   mode = "find";
   const q = query(), list = drawLeft();
   if (!q) return;
-  // 打って いる あいだは れきしに 入れない
+  // 打って いる あいだは りれきに 入れない
   if (search(q).length) { cur = list[0]; today = false; } else cur = null;
   drawRight(); drawLeft();
 });
