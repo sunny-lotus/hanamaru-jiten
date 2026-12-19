@@ -67,8 +67,17 @@ h1 span{display:inline-block;animation:yura 3.6s ease-in-out infinite;animation-
 .entry dt{font-size:13px;font-weight:700;color:var(--t);filter:brightness(.75)}
 .entry dd{margin:0 0 8px;font-size:20px;line-height:1.8}
 .entry mark{background:linear-gradient(transparent 60%,#ffe08a 60%);color:inherit}
+.senses{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.senses li{display:flex;gap:8px}
+.senses b{font-family:"BIZ UDPGothic",sans-serif;color:var(--t);filter:brightness(.75);line-height:1.8}
+.senses p{margin:0;line-height:1.7}
+.senses .rei{font-size:16px}
+.senses .rei::before{content:"れい";font-family:"BIZ UDPGothic",sans-serif;font-size:13px;font-weight:700;color:var(--mute);margin-right:8px}
+.kyoka{font-family:"BIZ UDPGothic",sans-serif;font-size:13px;font-weight:700;background:var(--ts);padding:0 8px;margin-right:8px}
 .says{display:flex;gap:16px;align-items:center;margin-top:8px}
 .says img{height:96px;width:96px;object-fit:contain;flex:none}
+.says.s{margin-top:0}
+.says.s img{height:72px;width:96px}
 .says p{margin:0;font-size:16px;line-height:1.9}
 .says .label{font-family:"BIZ UDPGothic",sans-serif;font-size:13px;font-weight:700;color:var(--mute)}
 .syn{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
@@ -218,6 +227,13 @@ function synHTML(w) {
     return `<span>${hit ? `<button type="button" class="lift k" data-i="${hit.i}">${ruby(t)}</button>` : ruby(t)}${note ? ` <span class="msg">${ruby(note)}</span>` : ""}</span>`;
   }).join("");
 }
+// いみが いくつも ある ことばは ①②③に 分けて、それぞれの 下に つかいかたを 出す
+function senseHTML(w) {
+  const imi = w.imi.split("|"), rei = w.rei ? w.rei.split("|") : [];
+  if (imi.length < 2) return `<dt>いみ</dt><dd class="k">${ruby(w.imi)}</dd>${w.rei ? `<dt>つかいかた</dt><dd class="k">${ruby(w.rei)}</dd>` : ""}`;
+  const kyoka = (t) => ruby(t).replace(/〔(.*?)〕/, '<span class="kyoka">$1</span>');
+  return `<dt>いみ</dt><dd><ol class="senses k">${imi.map((t, i) => `<li><b>${"①②③"[i]}</b><div><p>${kyoka(t)}</p>${rei[i] ? `<p class="rei">${ruby(rei[i])}</p>` : ""}</div></li>`).join("")}</ol></dd>`;
+}
 function drawRight() {
   const w = cur, q = query();
   $("ribbon").hidden = !w || !fav.includes(w.id);
@@ -232,11 +248,10 @@ function drawRight() {
   $("entry").innerHTML = `<div class="head"><span>${today ? "きょうの ことば" : w.yomi}</span><button type="button" class="lift s" id="shiori" aria-pressed="${fav.includes(w.id)}">${fav.includes(w.id) ? "しおりを はずす" : "しおりを はさむ"}</button></div>
     <h2 class="k">${ruby(w.w)}</h2>
     <dl>
-      <dt>いみ</dt><dd class="k">${ruby(w.imi)}</dd>
-      ${w.rei ? `<dt>つかいかた</dt><dd class="k">${ruby(w.rei)}</dd>` : ""}
+      ${senseHTML(w)}
     </dl>
-    ${w.hana ? `    <div class="says"><img src="common/img/niji.png" alt="にじまらいおん"><div><span class="label">にた ことば</span><div class="syn k">${synHTML(w)}</div></div></div>
-    <div class="says"><img src="common/img/hana-happy.png" alt="はなまらいおん"><p class="k">${ruby(w.hana)}</p></div>` : ""}
+    ${w.hana ? `    <div class="says${w.imi.includes("|") ? " s" : ""}"><img src="common/img/niji.png" alt="にじまらいおん"><div><span class="label">にた ことば</span><div class="syn k">${synHTML(w)}</div></div></div>
+    <div class="says${w.imi.includes("|") ? " s" : ""}"><img src="common/img/hana-happy.png" alt="はなまらいおん"><p class="k">${ruby(w.hana)}</p></div>` : ""}
     <div class="tags"><span>なかま</span>${w.nakama.map((i) => `<button type="button" class="lift s" data-g="${i}">${ruby(NAKAMA[i])}</button>`).join("")}</div>`;
   const said = memo.some((m) => m.id === w.id);
   $("foot").innerHTML = `<button type="button" class="lift s" data-i="${(w.i + WORDS.length - 1) % WORDS.length}" aria-label="まえの ことば">まえ</button>
@@ -296,7 +311,7 @@ $("right").addEventListener("click", (e) => {
 // はじめは「きょうの ことば」（日づけで きまる）
 function startWord() {
   const d = new Date(), n = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
-  const list = WORDS.filter((w) => w.rei); // ひろがり語は 出さない
+  const list = WORDS.filter((w) => w.hana); // らいおんの 一言が ある しっかり語だけ
   open(list[(n * 389) % list.length], false);
 }
 document.querySelector("h1").innerHTML = [..."はなまるじてん"].map((c, i) => `<span aria-hidden="true" style="--i:${i}">${c}</span>`).join("");
