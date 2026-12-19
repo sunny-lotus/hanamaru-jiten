@@ -82,8 +82,7 @@ h1 span{display:inline-block;animation:yura 3.6s ease-in-out infinite;animation-
 .says .label{font-family:"BIZ UDPGothic",sans-serif;font-size:13px;font-weight:700;color:var(--mute)}
 .syn{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
 .syn .lift{line-height:1.9}
-.foot{display:flex;gap:8px;align-items:center;padding-top:8px;border-top:2px solid var(--line)}
-.foot .mid{margin:0 auto;font-size:13px;color:var(--mute);display:flex;gap:8px;align-items:center}
+.foot{display:flex;justify-content:space-between;gap:8px;align-items:center;padding-top:8px;border-top:2px solid var(--line)}
 .ribbon{position:absolute;left:8px;top:-2px;width:24px;height:72px;background:#e2654a;border:2px solid var(--ink);border-top:0;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
 .none{margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;font-size:20px}
 .none img{height:120px}
@@ -156,7 +155,7 @@ const ROWS = { あ: "あいうえお", か: "かきくけこ", さ: "さしす�
 // きろくは この 端末の 中だけ
 const load = (k) => { try { return JSON.parse(localStorage.getItem("hanamaru-jiten-" + k)) || []; } catch { return []; } };
 const save = (k, v) => { try { localStorage.setItem("hanamaru-jiten-" + k, JSON.stringify(v)); } catch {} };
-let hist = load("rekishi"), fav = load("shiori"), memo = load("memo");
+let hist = load("rekishi"), fav = load("shiori"), memo = load("memo").filter((m) => m.q);
 
 const MODES = { find: "さがす", nakama: "なかま", hist: "りれき", fav: "しおり", memo: "メモ" };
 let mode = "find", row = "あ", ch = "", group = -1, gRow = "", cur = null, today = false, wipe = false;
@@ -209,7 +208,7 @@ function drawLeft(keep) {
   const pick = mode === "nakama" && group < 0;
   $("hits").classList.toggle("pick", pick);
   $("hits").innerHTML = pick ? NAKAMA.map((n, i) => `<li><button type="button" class="lift k" data-g="${i}">${ruby(n)}</button></li>`).join("") : mode === "memo" && memo.length
-    ? memo.map((m) => { const w = m.id && BY_ID.get(m.id); return w ? `<li><button type="button" class="k" data-i="${w.i}">${esc(w.p)}<small>おかしいよ</small></button></li>` : `<li><p class="k">${esc(m.q || "")} <small class="msg">のって いない</small></p></li>`; }).join("")
+    ? memo.map((m) => `<li><p class="k">${esc(m.q)} <small class="msg">のって いない</small></p></li>`).join("")
     : list.map(item).join("") || (empty ? `<li><p>${ruby(empty)}</p></li>` : "");
   if (keep) $("hits").scrollTop = top; else $("hits").scrollTop = 0;
   $("modes").innerHTML = Object.entries(MODES).map(([k, t]) => `<button type="button" class="lift s" data-m="${k}" aria-pressed="${k === mode}">${esc(plain(t))}</button>`).join("");
@@ -253,9 +252,7 @@ function drawRight() {
     ${w.hana ? `    <div class="says${w.imi.includes("|") ? " s" : ""}"><img src="common/img/niji.png" alt="にじまらいおん"><div><span class="label">にた ことば</span><div class="syn k">${synHTML(w)}</div></div></div>
     <div class="says${w.imi.includes("|") ? " s" : ""}"><img src="common/img/hana-happy.png" alt="はなまらいおん"><p class="k">${ruby(w.hana)}</p></div>` : ""}
     <div class="tags"><span>なかま</span>${w.nakama.map((i) => `<button type="button" class="lift s" data-g="${i}">${ruby(NAKAMA[i])}</button>`).join("")}</div>`;
-  const said = memo.some((m) => m.id === w.id);
   $("foot").innerHTML = `<button type="button" class="lift s" data-i="${(w.i + WORDS.length - 1) % WORDS.length}" aria-label="まえの ことば">まえ</button>
-    <span class="mid">${w.ok ? "" : `${ruby("先生《せんせい》チェック まえ")}<button type="button" class="lift s" id="okashii" ${said ? "disabled" : ""}>${said ? "メモに のこしたよ" : "おかしいよ"}</button>`}</span>
     <button type="button" class="lift s" data-i="${(w.i + 1) % WORDS.length}" aria-label="つぎの ことば">つぎ</button>`;
 }
 function open(w, fromUser = true) {
@@ -287,7 +284,7 @@ $("hits").addEventListener("click", (e) => { const g = e.target.closest("[data-g
 $("tools").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-t]"); if (!b) return;
   if (b.dataset.t === "wipe") { if (wipe) { memo = []; save("memo", memo); wipe = false; if (cur) drawRight(); } else wipe = true; drawLeft(); return; }
-  const text = memo.map((m) => (m.id ? `おかしいよ：${m.id.split("|")[0]}` : `のっていない：${m.q}`)).join("\n");
+  const text = memo.map((m) => `のっていない：${m.q}`).join("\n");
   let ok = true;
   try { await navigator.clipboard.writeText(text); }
   catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); ok = document.execCommand("copy"); t.remove(); }
@@ -304,8 +301,7 @@ $("right").addEventListener("click", (e) => {
     const li = $("hits").querySelector(`[data-i="${w.i}"]`); if (li) $("hits").scrollTop = li.offsetTop - $("hits").offsetTop - 96;
   } else if (b.id === "shiori") {
     fav = fav.includes(cur.id) ? fav.filter((x) => x !== cur.id) : [cur.id, ...fav]; save("shiori", fav); drawRight(); if (mode === "fav") drawLeft(true);
-  } else if (b.id === "okashii") { memo = [{ id: cur.id }, ...memo]; save("memo", memo); drawRight(); if (mode === "memo") drawLeft(true); }
-  else if (b.id === "noko") { memo = [{ q: query() }, ...memo]; save("memo", memo); drawRight(); }
+  } else if (b.id === "noko") { memo = [{ q: query() }, ...memo]; save("memo", memo); drawRight(); }
 });
 
 // はじめは「きょうの ことば」（日づけで きまる）
