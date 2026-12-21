@@ -338,8 +338,11 @@ $("right").addEventListener("click", (e) => {
   else if (b.dataset.i) {
     const w = WORDS[+b.dataset.i];
     // つぎ・まえや にた ことばで とんだ ときは、左の ページも その ところを ひらく
-    mode = "find"; $("q").value = ""; row = Object.keys(ROWS).find((r) => ROWS[r].includes(w.f[0])); ch = "";
-    drawLeft(); open(w);
+    const r = Object.keys(ROWS).find((k) => ROWS[k].includes(w.f[0]));
+    // 左が もう 同じ 行の 一覧なら 作り直さない（「つぎ」を おす たびに 1500こを 作り直して いて、おそい 端末で 1びょう かかった）
+    const same = mode === "find" && !$("q").value && !ch && row === r;
+    mode = "find"; $("q").value = ""; row = r; ch = "";
+    if (!same) drawLeft(); open(w);
     const li = $("hits").querySelector(`[data-i="${w.i}"]`); if (li) $("hits").scrollTop = li.offsetTop - $("hits").offsetTop - 96;
   } else if (b.id === "shiori") {
     fav = fav.includes(cur.id) ? fav.filter((x) => x !== cur.id) : [cur.id, ...fav]; save("shiori", fav); drawRight(); if (mode === "fav") drawLeft(true);
