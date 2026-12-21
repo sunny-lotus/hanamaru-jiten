@@ -56,6 +56,8 @@ h1 span{display:inline-block;animation:yura 3.6s ease-in-out infinite;animation-
 .tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:auto 0 8px;padding-top:8px;font-size:13px;font-weight:700;color:var(--mute)}
 .tags .lift{color:var(--ink);line-height:2}
 .hits p{margin:8px;font-size:16px}
+.hits .more{display:flex;justify-content:center;padding:16px 0}
+.hits .more button{width:auto;display:block;border:2px solid var(--ink);background:var(--white);font-size:16px;min-height:40px;padding:0 16px}
 .memo-tools{display:flex;gap:8px}
 
 /* 右：ことばの ページ */
@@ -193,6 +195,7 @@ function near(q) {
 function item(w) {
   return `<li><button type="button" class="k" data-i="${w.i}" aria-current="${w === cur}">${w.yomi}${w.p !== w.yomi ? `<small>${esc(w.p)}</small>` : ""}</button></li>`;
 }
+const CUT = 150; let more = false;
 function drawLeft(keep) {
   const q = query(), top = $("hits").scrollTop;
   let list = [], msg = "", empty = "";
@@ -225,10 +228,12 @@ function drawLeft(keep) {
   }
   $("msg").innerHTML = (mode === "nakama" && group >= 0 ? `<button type="button" class="lift s" data-g="-1">なかまを えらぶ</button> ` : "") + ruby(msg);
   const pick = mode === "nakama" && group < 0;
+  // 1文字だけ 打った ときなどは 何百こも 出るので、はじめは 150こだけ 作る（おそい 端末で 打つたびに もたつかない ように）
+  const cut = mode === "find" && !!q && !more && list.length > CUT;
   $("hits").classList.toggle("pick", pick);
   $("hits").innerHTML = pick ? NAKAMA.map((n, i) => `<li><button type="button" class="lift k" data-g="${i}">${ruby(n)}</button></li>`).join("") : mode === "memo" && memo.length
     ? memo.map((m) => `<li><p class="k">${esc(m.q)} <small class="msg">のって いない</small></p></li>`).join("")
-    : list.map(item).join("") || (empty ? `<li><p>${ruby(empty)}</p></li>` : "");
+    : (cut ? list.slice(0, CUT) : list).map(item).join("") + (cut ? `<li class="more"><button type="button" class="lift s" data-more="1">${ruby(`のこり ${list.length - CUT}こも 見《み》る`)}</button></li>` : "") || (empty ? `<li><p>${ruby(empty)}</p></li>` : "");
   if (keep) $("hits").scrollTop = top; else $("hits").scrollTop = 0;
   $("modes").innerHTML = Object.entries(MODES).map(([k, t]) => `<button type="button" class="lift s" data-m="${k}" aria-pressed="${k === mode}">${esc(plain(t))}</button>`).join("");
   $("chars").innerHTML = [...ROWS[row]].filter((c) => WORDS.some((w) => w.f[0] === c)).map((c) => `<button type="button" class="lift k" data-c="${c}" aria-pressed="${c === ch}">${c}</button>`).join("");
@@ -301,7 +306,7 @@ function open(w, fromUser = true) {
 }
 
 $("q").addEventListener("input", () => {
-  mode = "find";
+  mode = "find"; more = false;
   const q = query(), list = drawLeft();
   if (!q) return;
   // 打って いる あいだは りれきに 入れない
@@ -322,7 +327,7 @@ $("tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-r
 $("chars").addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (!b) return; ch = ch === b.dataset.c ? "" : b.dataset.c; drawLeft(); });
 function openGroup(i) { mode = "nakama"; group = i; gRow = ""; $("q").value = ""; drawLeft(); if (!cur) startWord(); }
 $("msg").addEventListener("click", (e) => { if (e.target.closest("[data-g]")) openGroup(-1); });
-$("hits").addEventListener("click", (e) => { const g = e.target.closest("[data-g]"); if (g) { openGroup(+g.dataset.g); return; } const b = e.target.closest("[data-i]"); if (b) open(WORDS[+b.dataset.i]); });
+$("hits").addEventListener("click", (e) => { if (e.target.closest("[data-more]")) { more = true; drawLeft(true); return; } const g = e.target.closest("[data-g]"); if (g) { openGroup(+g.dataset.g); return; } const b = e.target.closest("[data-i]"); if (b) open(WORDS[+b.dataset.i]); });
 $("tools").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-t]"); if (!b) return;
   if (b.dataset.t === "wipe") { if (wipe) { memo = []; save("memo", memo); wipe = false; if (cur) drawRight(); } else wipe = true; drawLeft(); return; }
