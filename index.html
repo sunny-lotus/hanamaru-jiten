@@ -162,8 +162,11 @@ let mode = "find", row = "あ", ch = "", group = -1, gRow = "", cur = null, toda
 
 // 入れて いる とちゅうの ローマ字（「kあ」の k など）と、まじった 点や 丸は 見ない
 const query = () => toHira($("q").value.normalize("NFKC")).replace(/[a-z]+$/i, "").replace(/[\s。、，．,.！？!?・「」『』（）()]/g, "");
+// 「割り算」のように べつの 書き方で 引いた ときは、その よみの ことばも 出す
+const betsu = (q) => new Set((typeof BETSU === "undefined" ? [] : BETSU).filter(([w]) => w.startsWith(q)).map(([, y]) => toHira(y)));
 function search(q) {
-  const a = WORDS.filter((w) => w.y.startsWith(q) || w.p.startsWith(q));
+  const by = /[一-鿿々]/.test(q) ? betsu(q) : new Set();
+  const a = WORDS.filter((w) => w.y.startsWith(q) || w.p.startsWith(q) || by.has(w.y));
   const b = WORDS.filter((w) => !a.includes(w) && q.length > 1 && (w.y.includes(q) || w.p.includes(q)));
   return a.sort((x, y) => (y.y === q) - (x.y === q) || x.i - y.i).concat(b);
 }
@@ -173,6 +176,13 @@ function near(q) {
   const fq = fold(q), nq = q.normalize("NFD"), d = (w) => [...w.y.normalize("NFD")].filter((c, i) => c !== nq[i]).length;
   const same = WORDS.filter((w) => w.f === fq).sort((x, y) => d(x) - d(y));
   if (same.length) return same.slice(0, 8);
+  // のばす 音「ー」で 打った とき（「おーきい」→「おおきい」、「とーきょー」→「とうきょう」）
+  if (q.includes("ー")) for (const o of ["お", "う"]) {
+    const v = q.replace(/(.)ー/g, (m, c) => { const i = [...c.normalize("NFD")][0], k = "あかさたなはまやらわぁゃ".indexOf(i), n = "いきしちにひみりぃ".indexOf(i), u = "うくすつぬふむゆるぅゅ".indexOf(i), e = "えけせてねへめれぇ".indexOf(i);
+      return c + (k >= 0 ? "あ" : n >= 0 ? "い" : u >= 0 ? "う" : e >= 0 ? (o === "う" ? "い" : "え") : o); });
+    const hit = WORDS.filter((w) => w.y === v || w.y.startsWith(v));
+    if (hit.length) return hit.sort((x, y) => (y.y === v) - (x.y === v)).slice(0, 8);
+  }
   for (let n = q.length - 1; n >= 2; n--) {
     const s = q.slice(0, n), hit = WORDS.filter((w) => w.y.startsWith(s) || w.p.startsWith(s));
     if (hit.length) return hit.slice(0, 8);
@@ -272,7 +282,7 @@ $("q").addEventListener("input", () => {
   const q = query(), list = drawLeft();
   if (!q) return;
   // 打って いる あいだは りれきに 入れない
-  if (search(q).length || WORDS.some((w) => w.f === fold(q))) { cur = list[0]; today = false; } else cur = null;
+  if (search(q).length || near(q).length && (WORDS.some((w) => w.f === fold(q)) || q.includes("ー"))) { cur = list[0]; today = false; } else cur = null;
   drawRight(); drawLeft();
 });
 $("q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && cur && query()) open(cur); });
