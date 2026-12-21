@@ -326,7 +326,20 @@ $("q").addEventListener("input", () => {
   if (w) histTimer = setTimeout(() => { if (cur === w && query()) { hist = [w.id, ...hist.filter((x) => x !== w.id)].slice(0, 50); save("rekishi", hist); } }, 2000);
 });
 let histTimer = 0;
-$("q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && cur && query()) open(cur); });
+$("q").addEventListener("keydown", (e) => {
+  if (e.isComposing) return;
+  if (e.key === "Enter" && cur && query()) open(cur);
+  // ↓↑ で 左の 一覧を えらぶ（打つ ところから 手を はなさずに 見くらべられる）。Enter で きめる
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    const bs = [...$("hits").querySelectorAll("[data-i]")]; if (!bs.length) return;
+    e.preventDefault();
+    const at = bs.findIndex((b) => cur && +b.dataset.i === cur.i), b = bs[Math.max(0, Math.min(bs.length - 1, at + (e.key === "ArrowDown" ? 1 : at < 0 ? 0 : -1)))];
+    cur = WORDS[+b.dataset.i]; today = false; drawRight(); $("entry").scrollTop = 0;
+    bs.forEach((x) => x.setAttribute("aria-current", x === b));
+    const h = $("hits"), top = b.offsetTop - h.offsetTop;
+    if (top < h.scrollTop) h.scrollTop = top; else if (top + b.offsetHeight > h.scrollTop + h.clientHeight) h.scrollTop = top + b.offsetHeight - h.clientHeight;
+  }
+});
 $("modes").addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (!b) return; mode = b.dataset.m; wipe = false; more = false; if (mode === "nakama") { group = -1; gRow = ""; } $("q").value = ""; drawLeft(); if (!cur) startWord(); });
 $("tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-r]"); if (!b) return;
   // なかまを 見て いる ときは、その 中を 行で しぼる
