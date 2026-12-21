@@ -228,8 +228,8 @@ function drawLeft(keep) {
   }
   $("msg").innerHTML = (mode === "nakama" && group >= 0 ? `<button type="button" class="lift s" data-g="-1">なかまを えらぶ</button> ` : "") + ruby(msg);
   const pick = mode === "nakama" && group < 0;
-  // 1文字だけ 打った ときなどは 何百こも 出るので、はじめは 150こだけ 作る（おそい 端末で 打つたびに もたつかない ように）
-  const cut = mode === "find" && !!q && !more && list.length > CUT;
+  // 1文字だけ 打った ときや 大きな なかまでは 何百こも 出るので、はじめは 150こだけ 作る（おそい 端末で 打つたびに もたつかない ように）
+  const cut = (mode === "find" && !!q || mode === "nakama" && group >= 0) && !more && list.length > CUT;
   $("hits").classList.toggle("pick", pick);
   $("hits").innerHTML = pick ? NAKAMA.map((n, i) => `<li><button type="button" class="lift k" data-g="${i}">${ruby(n)}</button></li>`).join("") : mode === "memo" && memo.length
     ? memo.map((m) => `<li><p class="k">${esc(m.q)} <small class="msg">のって いない</small></p></li>`).join("")
@@ -322,10 +322,10 @@ $("q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isCompos
 $("modes").addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (!b) return; mode = b.dataset.m; wipe = false; if (mode === "nakama") { group = -1; gRow = ""; } $("q").value = ""; drawLeft(); if (!cur) startWord(); });
 $("tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-r]"); if (!b) return;
   // なかまを 見て いる ときは、その 中を 行で しぼる
-  if (mode === "nakama" && group >= 0) { gRow = gRow === b.dataset.r ? "" : b.dataset.r; drawLeft(); return; }
+  if (mode === "nakama" && group >= 0) { gRow = gRow === b.dataset.r ? "" : b.dataset.r; more = false; drawLeft(); return; }
   row = b.dataset.r; ch = ""; mode = "find"; $("q").value = ""; drawLeft(); if (!cur) startWord(); });
 $("chars").addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (!b) return; ch = ch === b.dataset.c ? "" : b.dataset.c; drawLeft(); });
-function openGroup(i) { mode = "nakama"; group = i; gRow = ""; $("q").value = ""; drawLeft(); if (!cur) startWord(); }
+function openGroup(i) { mode = "nakama"; group = i; gRow = ""; more = false; $("q").value = ""; drawLeft(); if (!cur) startWord(); }
 $("msg").addEventListener("click", (e) => { if (e.target.closest("[data-g]")) openGroup(-1); });
 $("hits").addEventListener("click", (e) => { if (e.target.closest("[data-more]")) { more = true; drawLeft(true); return; } const g = e.target.closest("[data-g]"); if (g) { openGroup(+g.dataset.g); return; } const b = e.target.closest("[data-i]"); if (b) open(WORDS[+b.dataset.i]); });
 $("tools").addEventListener("click", async (e) => {
