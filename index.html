@@ -201,7 +201,12 @@ function drawLeft(keep) {
   if (mode === "find" && q) {
     list = search(q);
     if (list.length) msg = `${list.length}こ 見《み》つかったよ`;
-    else { list = near(q); msg = list.length ? "ぴったりの ことばは なかったよ。にて いるのは これかな？" : "見《み》つからなかったよ"; }
+    else {
+      list = near(q);
+      // 打ちまちがい（小さい 字・だく点・「ー」）なら、正しい 書き方を 見せる
+      const typo = list.length && (list[0].f === fold(q) || q.includes("ー"));
+      msg = typo ? `「${list[0].yomi}」の ことかな？` : list.length ? "ぴったりの ことばは なかったよ。にて いるのは これかな？" : "見《み》つからなかったよ";
+    }
   } else if (mode === "find") {
     list = WORDS.filter((w) => (ch ? w.f[0] === ch : ROWS[row].includes(w.f[0])));
     msg = `「${ch || row + "行《ぎょう》"}」の ことば ${list.length}こ`;
