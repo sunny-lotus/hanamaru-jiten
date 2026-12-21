@@ -195,7 +195,7 @@ function near(q) {
 function item(w) {
   return `<li><button type="button" class="k" data-i="${w.i}" aria-current="${w === cur}">${w.yomi}${w.p !== w.yomi ? `<small>${esc(w.p)}</small>` : ""}</button></li>`;
 }
-const CUT = 150; let more = false;
+const CUT = 150; let more = false, follow = false;
 function drawLeft(keep) {
   const q = query(), top = $("hits").scrollTop;
   let list = [], msg = "", empty = "";
@@ -229,11 +229,15 @@ function drawLeft(keep) {
   $("msg").innerHTML = (mode === "nakama" && group >= 0 ? `<button type="button" class="lift s" data-g="-1">なかまを えらぶ</button> ` : "") + ruby(msg);
   const pick = mode === "nakama" && group < 0;
   // 1文字だけ 打った ときや 大きな なかまでは 何百こも 出るので、はじめは 150こだけ 作る（おそい 端末で 打つたびに もたつかない ように）
-  const cut = (mode === "find" && !!q || mode === "nakama" && group >= 0) && !more && list.length > CUT;
+  const cut = (mode === "find" || mode === "nakama" && group >= 0) && !more && list.length > CUT;
+  // 行の 一覧で「つぎ」を おす ときは、ひらいて いる ことばの まわりを 作る
+  const at = cut && follow ? list.indexOf(cur) : -1, from = cut && at > 50 ? Math.min(at - 50, list.length - CUT) : 0;
   $("hits").classList.toggle("pick", pick);
   $("hits").innerHTML = pick ? NAKAMA.map((n, i) => `<li><button type="button" class="lift k" data-g="${i}">${ruby(n)}</button></li>`).join("") : mode === "memo" && memo.length
     ? memo.map((m) => `<li><p class="k">${esc(m.q)} <small class="msg">のって いない</small></p></li>`).join("")
-    : (cut ? list.slice(0, CUT) : list).map(item).join("") + (cut ? `<li class="more"><button type="button" class="lift s" data-more="1">${ruby(`のこり ${list.length - CUT}こも 見《み》る`)}</button></li>` : "") || (empty ? `<li><p>${ruby(empty)}</p></li>` : "");
+    : (from ? `<li class="more"><button type="button" class="lift s" data-more="1">${ruby(`上《うえ》の ${from}こも 見《み》る`)}</button></li>` : "")
+      + (cut ? list.slice(from, from + CUT) : list).map(item).join("")
+      + (cut && from + CUT < list.length ? `<li class="more"><button type="button" class="lift s" data-more="1">${ruby(`のこり ${list.length - from - CUT}こも 見《み》る`)}</button></li>` : "") || (empty ? `<li><p>${ruby(empty)}</p></li>` : "");
   if (keep) $("hits").scrollTop = top; else $("hits").scrollTop = 0;
   $("modes").innerHTML = Object.entries(MODES).map(([k, t]) => `<button type="button" class="lift s" data-m="${k}" aria-pressed="${k === mode}">${esc(plain(t))}</button>`).join("");
   $("chars").innerHTML = [...ROWS[row]].filter((c) => WORDS.some((w) => w.f[0] === c)).map((c) => `<button type="button" class="lift k" data-c="${c}" aria-pressed="${c === ch}">${c}</button>`).join("");
@@ -319,15 +323,15 @@ $("q").addEventListener("input", () => {
 });
 let histTimer = 0;
 $("q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && cur && query()) open(cur); });
-$("modes").addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (!b) return; mode = b.dataset.m; wipe = false; if (mode === "nakama") { group = -1; gRow = ""; } $("q").value = ""; drawLeft(); if (!cur) startWord(); });
+$("modes").addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (!b) return; mode = b.dataset.m; wipe = false; more = false; if (mode === "nakama") { group = -1; gRow = ""; } $("q").value = ""; drawLeft(); if (!cur) startWord(); });
 $("tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-r]"); if (!b) return;
   // なかまを 見て いる ときは、その 中を 行で しぼる
   if (mode === "nakama" && group >= 0) { gRow = gRow === b.dataset.r ? "" : b.dataset.r; more = false; drawLeft(); return; }
-  row = b.dataset.r; ch = ""; mode = "find"; $("q").value = ""; drawLeft(); if (!cur) startWord(); });
-$("chars").addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (!b) return; ch = ch === b.dataset.c ? "" : b.dataset.c; drawLeft(); });
+  row = b.dataset.r; ch = ""; mode = "find"; more = false; $("q").value = ""; drawLeft(); if (!cur) startWord(); });
+$("chars").addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (!b) return; ch = ch === b.dataset.c ? "" : b.dataset.c; more = false; drawLeft(); });
 function openGroup(i) { mode = "nakama"; group = i; gRow = ""; more = false; $("q").value = ""; drawLeft(); if (!cur) startWord(); }
 $("msg").addEventListener("click", (e) => { if (e.target.closest("[data-g]")) openGroup(-1); });
-$("hits").addEventListener("click", (e) => { if (e.target.closest("[data-more]")) { more = true; drawLeft(true); return; } const g = e.target.closest("[data-g]"); if (g) { openGroup(+g.dataset.g); return; } const b = e.target.closest("[data-i]"); if (b) open(WORDS[+b.dataset.i]); });
+$("hits").addEventListener("click", (e) => { if (e.target.closest("[data-more]")) { const h = $("hits"), b = [...h.querySelectorAll("[data-i]")].find((x) => x.offsetTop >= h.scrollTop), d = b ? b.offsetTop - h.scrollTop : 0; more = true; drawLeft(); const n = b && h.querySelector(`[data-i="${b.dataset.i}"]`); if (n) h.scrollTop = n.offsetTop - d; return; } const g = e.target.closest("[data-g]"); if (g) { openGroup(+g.dataset.g); return; } const b = e.target.closest("[data-i]"); if (b) open(WORDS[+b.dataset.i]); });
 $("tools").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-t]"); if (!b) return;
   if (b.dataset.t === "wipe") { if (wipe) { memo = []; save("memo", memo); wipe = false; if (cur) drawRight(); } else wipe = true; drawLeft(); return; }
@@ -347,7 +351,8 @@ $("right").addEventListener("click", (e) => {
     // 左が もう 同じ 行の 一覧なら 作り直さない（「つぎ」を おす たびに 1500こを 作り直して いて、おそい 端末で 1びょう かかった）
     const same = mode === "find" && !$("q").value && !ch && row === r;
     mode = "find"; $("q").value = ""; row = r; ch = "";
-    if (!same) drawLeft(); open(w);
+    // 作って いない ところへ とぶ ときは、そこを 作り直す
+    if (!same || !$("hits").querySelector(`[data-i="${w.i}"]`)) { cur = w; more = false; follow = true; drawLeft(); follow = false; } open(w);
     const li = $("hits").querySelector(`[data-i="${w.i}"]`); if (li) $("hits").scrollTop = li.offsetTop - $("hits").offsetTop - 96;
   } else if (b.id === "shiori") {
     fav = fav.includes(cur.id) ? fav.filter((x) => x !== cur.id) : [cur.id, ...fav]; save("shiori", fav); drawRight(); if (mode === "fav") drawLeft(true);
