@@ -237,11 +237,18 @@ function drawLeft(keep) {
   return list;
 }
 
+// 「にた ことば」を じてんの 中から さがす。書き方 → よみ（カタカナも）→ べつの 書き方 → 「〜する」を とった 形の じゅん
+function findWord(p, w) {
+  const not = (x) => x !== w, h = toHira(p), base = p.replace(/(する|な)$/, "");
+  const by = (typeof BETSU === "undefined" ? [] : BETSU).find(([b]) => b === p);
+  return WORDS.find((x) => not(x) && x.p === p) || WORDS.find((x) => not(x) && x.yomi === p) || WORDS.find((x) => not(x) && x.y === h && /[一-鿿]/.test(x.p))
+    || (by && WORDS.find((x) => not(x) && x.y === toHira(by[1]))) || (base !== p && base.length > 1 && WORDS.find((x) => not(x) && (x.p === base || x.yomi === base))) || null;
+}
 // 「にた ことば」は、のって いれば おすと とべる。（ ）の 中は そえ書き
 function synHTML(w) {
   return w.nita.split(/、(?![^（]*）)/).map((s) => {
     const [, t, note] = s.match(/^([^（]*)(（.*）)?$/) || [, s, ""];
-    const p = plain(t), hit = WORDS.find((x) => x !== w && x.p === p) || WORDS.find((x) => x !== w && x.yomi === p);
+    const p = plain(t), hit = findWord(p, w);
     return `<span>${hit ? `<button type="button" class="lift k" data-i="${hit.i}">${ruby(t)}</button>` : ruby(t)}${note ? ` <span class="msg">${ruby(note)}</span>` : ""}</span>`;
   }).join("");
 }
