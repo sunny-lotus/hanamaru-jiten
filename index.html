@@ -288,7 +288,8 @@ $("q").addEventListener("input", () => {
   if (!q) return;
   // 打って いる あいだは りれきに 入れない
   if (search(q).length || near(q).length && (WORDS.some((w) => w.f === fold(q)) || q.includes("ー"))) { cur = list[0]; today = false; } else cur = null;
-  drawRight(); drawLeft();
+  // 一覧は 作り直さず、えらんだ しるしだけ つけかえる（1文字ごとに 2回 作って いたのを 1回に）
+  drawRight(); document.querySelectorAll("#hits button").forEach((b) => b.setAttribute("aria-current", !!cur && +b.dataset.i === cur.i));
   // 打つのを やめて 2びょう たったら、ひらいて いる ことばを りれきに 入れる（Enter を おさなくても のこる）
   clearTimeout(histTimer); const w = cur;
   if (w) histTimer = setTimeout(() => { if (cur === w && query()) { hist = [w.id, ...hist.filter((x) => x !== w.id)].slice(0, 50); save("rekishi", hist); } }, 2000);
