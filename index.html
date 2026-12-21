@@ -174,20 +174,24 @@ function search(q) {
 }
 // のって いない とき：はじめの 2文字 以上が 同じ ことば（「あわてて」→「あわてる」）
 // 小さい 字や だく点が ちがう だけなら（「きゆうしよく」「ぽうし」）、それを 先に 出す
+// near() が 何で 見つけたか。"part" は 前の 何文字かが 同じ だけ なので、打ちまちがいとは 言わない
+let nearKind = "";
 function near(q) {
+  nearKind = "";
   const fq = fold(q), nq = q.normalize("NFD"), d = (w) => [...w.y.normalize("NFD")].filter((c, i) => c !== nq[i]).length;
-  const same = WORDS.filter((w) => w.f === fq).sort((x, y) => d(x) - d(y));
-  if (same.length) return same.slice(0, 8);
+  const same = WORDS.filter((w) => w.f === fq && (!q.includes("ー") || w.y.length === q.length)).sort((x, y) => d(x) - d(y));
+  if (same.length) { nearKind = "same"; return same.slice(0, 8); }
   // のばす 音「ー」で 打った とき（「おーきい」→「おおきい」、「とーきょー」→「とうきょう」）
   if (q.includes("ー")) for (const o of ["お", "う"]) {
     const v = q.replace(/(.)ー/g, (m, c) => { const i = [...c.normalize("NFD")][0], k = "あかさたなはまやらわぁゃ".indexOf(i), n = "いきしちにひみりぃ".indexOf(i), u = "うくすつぬふむゆるぅゅ".indexOf(i), e = "えけせてねへめれぇ".indexOf(i);
       return c + (k >= 0 ? "あ" : n >= 0 ? "い" : u >= 0 ? "う" : e >= 0 ? (o === "う" ? "い" : "え") : o); });
     const hit = WORDS.filter((w) => w.y === v || w.y.startsWith(v));
+    if (hit.length) nearKind = "bar";
     if (hit.length) return hit.sort((x, y) => (y.y === v) - (x.y === v)).slice(0, 8);
   }
   for (let n = q.length - 1; n >= 2; n--) {
     const s = q.slice(0, n), hit = WORDS.filter((w) => w.y.startsWith(s) || w.p.startsWith(s));
-    if (hit.length) return hit.slice(0, 8);
+    if (hit.length) { nearKind = "part"; return hit.slice(0, 8); }
   }
   return [];
 }
@@ -207,7 +211,7 @@ function drawLeft(keep) {
     else {
       list = near(q);
       // 打ちまちがい（小さい 字・だく点・「ー」）なら、正しい 書き方を 見せる
-      const typo = list.length && (list[0].f === fold(q) || q.includes("ー"));
+      const typo = list.length && nearKind !== "part";
       msg = typo ? `「${list[0].yomi}」の ことかな？` : list.length ? "ぴったりの ことばは なかったよ。にて いるのは これかな？" : "見《み》つからなかったよ";
     }
   } else if (mode === "find") {
@@ -314,7 +318,7 @@ $("q").addEventListener("input", () => {
   const q = query(), list = drawLeft();
   if (!q) return;
   // 打って いる あいだは りれきに 入れない
-  if (search(q).length || near(q).length && (WORDS.some((w) => w.f === fold(q)) || q.includes("ー"))) { cur = list[0]; today = false; } else cur = null;
+  if (search(q).length || near(q).length && nearKind !== "part") { cur = list[0]; today = false; } else cur = null;
   // 一覧は 作り直さず、えらんだ しるしだけ つけかえる（1文字ごとに 2回 作って いたのを 1回に）
   drawRight(); document.querySelectorAll("#hits button").forEach((b) => b.setAttribute("aria-current", !!cur && +b.dataset.i === cur.i));
   // 打つのを やめて 2びょう たったら、ひらいて いる ことばを りれきに 入れる（Enter を おさなくても のこる）
