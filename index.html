@@ -289,7 +289,11 @@ $("q").addEventListener("input", () => {
   // 打って いる あいだは りれきに 入れない
   if (search(q).length || near(q).length && (WORDS.some((w) => w.f === fold(q)) || q.includes("ー"))) { cur = list[0]; today = false; } else cur = null;
   drawRight(); drawLeft();
+  // 打つのを やめて 2びょう たったら、ひらいて いる ことばを りれきに 入れる（Enter を おさなくても のこる）
+  clearTimeout(histTimer); const w = cur;
+  if (w) histTimer = setTimeout(() => { if (cur === w && query()) { hist = [w.id, ...hist.filter((x) => x !== w.id)].slice(0, 50); save("rekishi", hist); } }, 2000);
 });
+let histTimer = 0;
 $("q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && cur && query()) open(cur); });
 $("modes").addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (!b) return; mode = b.dataset.m; wipe = false; if (mode === "nakama") { group = -1; gRow = ""; } $("q").value = ""; drawLeft(); if (!cur) startWord(); });
 $("tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-r]"); if (!b) return;
