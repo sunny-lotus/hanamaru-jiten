@@ -193,6 +193,25 @@ function search(q) {
 }
 // のって いない とき：はじめの 2文字 以上が 同じ ことば（「あわてて」→「あわてる」）
 // 小さい 字や だく点が ちがう だけなら（「きゆうしよく」「ぽうし」）、それを 先に 出す
+// 漢字と ひらがなで 書く 動きや ようすの ことば（聞く・寒い）を 先に
+const kat = (w) => +/[一-鿿々][ぁ-ん]+$/.test(w.p);
+// 形が かわった ことばを、辞書の 形に もどした ものの こうほ
+function moto(q) {
+  const out = [], add = (s, t) => out.push(s + t), U = { か: "く", が: "ぐ", さ: "す", た: "つ", な: "ぬ", ば: "ぶ", ま: "む", ら: "る", わ: "う", き: "く", ぎ: "ぐ", し: "す", ち: "つ", に: "ぬ", び: "ぶ", み: "む", り: "る", い: "う" };
+  const tail = (re, f) => { const m = q.match(re); if (m && m[1]) f(m[1], m); };
+  tail(/^(.+?)(?:ませんでした|ました|ません|ます|ましょう)$/, (s) => { const c = s.slice(-1); if (U[c]) add(s.slice(0, -1), U[c]); add(s, "る"); if (s.endsWith("し")) add(s.slice(0, -1), "する"); if (s.endsWith("き")) add(s.slice(0, -1), "くる"); });
+  tail(/^(.+?)(?:なかった|なくて|ない)$/, (s) => { const c = s.slice(-1); if (U[c] && "かがさたなばまらわ".includes(c)) add(s.slice(0, -1), U[c]); add(s, "る"); if (s.endsWith("し")) add(s.slice(0, -1), "する"); if (s.endsWith("こ")) add(s.slice(0, -1), "くる"); if (s.endsWith("く")) add(s.slice(0, -1), "い"); });
+  tail(/^(.+?)(?:った|って|ったら)$/, (s) => ["う", "つ", "る"].forEach((t) => add(s, t)));
+  tail(/^(.+?)(?:んだ|んで|んだら)$/, (s) => ["む", "ぶ", "ぬ"].forEach((t) => add(s, t)));
+  tail(/^(.+?)(?:いた|いて|いたら)$/, (s) => { add(s, "く"); add(s + "い", "る"); });
+  tail(/^(.+?)(?:いだ|いで|いだら)$/, (s) => add(s, "ぐ"));
+  tail(/^(.+?)(?:した|して|したら)$/, (s) => { add(s, "す"); add(s, "する"); if (s.length >= 3) add(s, ""); add(s + "し", "る"); });
+  tail(/^(.+?)(?:かった|くて|くない|く|かったら|ければ|さ)$/, (s) => add(s, "い"));
+  tail(/^(.+?)(?:た|て|たら|よう|られる|させる)$/, (s) => add(s, "る"));
+  tail(/^(.+?)(?:れば|ろう|え|れる|せる)$/, (s) => { const c = s.slice(-1); add(s, "る"); });
+  if (/^(きた|きて|きます|きました|こない)$/.test(q)) add("", "くる");
+  return [...new Set(out)].filter((v) => v.length >= 2 && v !== q);
+}
 // near() が 何で 見つけたか。"part" は 前の 何文字かが 同じ だけ なので、打ちまちがいとは 言わない
 let nearKind = "";
 function near(q) {
@@ -208,6 +227,9 @@ function near(q) {
     if (hit.length) nearKind = "bar";
     if (hit.length) return hit.sort((x, y) => (y.y === v) - (x.y === v)).slice(0, 8);
   }
+  // 本で 読んだ 形の まま 打っても 引ける（はしった→はしる、たべて→たべる、さむくて→さむい）
+  const base = moto(q).flatMap((v) => WORDS.filter((w) => w.y === v).sort((x, y) => kat(y) - kat(x) || !!y.ok - !!x.ok));
+  if (base.length) { nearKind = "form"; return [...new Set(base)].slice(0, 8); }
   for (let n = q.length - 1; n >= 2; n--) {
     const s = q.slice(0, n), hit = WORDS.filter((w) => w.y.startsWith(s) || w.p.startsWith(s));
     if (hit.length) { nearKind = "part"; return hit.slice(0, 8); }
@@ -231,7 +253,7 @@ function drawLeft(keep) {
       list = near(q);
       // 打ちまちがい（小さい 字・だく点・「ー」）なら、正しい 書き方を 見せる
       const typo = list.length && nearKind !== "part";
-      msg = typo ? `「${list[0].yomi}」の ことかな？` : list.length ? "ぴったりの ことばは なかったよ。にて いるのは これかな？" : "見《み》つからなかったよ";
+      msg = nearKind === "form" ? `「${list[0].yomi}」の 形が かわった ものかな？` : typo ? `「${list[0].yomi}」の ことかな？` : list.length ? "ぴったりの ことばは なかったよ。にて いるのは これかな？" : "見《み》つからなかったよ";
     }
   } else if (mode === "find") {
     list = WORDS.filter((w) => (ch ? w.f[0] === ch : ROWS[row].includes(w.f[0])));
