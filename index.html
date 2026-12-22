@@ -284,7 +284,8 @@ function drawLeft(keep) {
   const at = cut && follow ? list.indexOf(cur) : -1, from = cut && at > 50 ? Math.min(at - 50, list.length - CUT) : 0;
   $("hits").classList.toggle("pick", pick);
   $("hits").innerHTML = pick ? NAKAMA.map((n, i) => `<li><button type="button" class="lift k" data-g="${i}">${ruby(n)}</button></li>`).join("") : mode === "memo" && memo.length
-    ? memo.map((m) => `<li><p class="k">${esc(m.q)} <small class="msg">のって いない</small></p></li>`).join("")
+    ? memo.map((m) => { const w = WORDS.find((x) => x.y === m.q || x.p === m.q) || formOf(m.q)[0]; // あとで のった ことばは、おせば ひらく
+      return w ? `<li><button type="button" class="k" data-i="${w.i}" aria-current="${w === cur}">${esc(m.q)} <small class="msg">${ruby("のったよ！ おして 見《み》てね")}</small></button></li>` : `<li><p class="k">${esc(m.q)} <small class="msg">のって いない</small></p></li>`; }).join("")
     : (from ? `<li class="more"><button type="button" class="lift s" data-more="1">${ruby(`上《うえ》の ${from}こも 見《み》る`)}</button></li>` : "")
       + (cut ? list.slice(from, from + CUT) : list).map(item).join("")
       + (cut && from + CUT < list.length ? `<li class="more"><button type="button" class="lift s" data-more="1">${ruby(`のこり ${list.length - from - CUT}こも 見《み》る`)}</button></li>` : "") || (empty ? `<li><p>${ruby(empty)}</p></li>` : "");
@@ -407,7 +408,7 @@ $("hits").addEventListener("click", (e) => { if (e.target.closest("[data-more]")
 $("tools").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-t]"); if (!b) return;
   if (b.dataset.t === "wipe") { if (wipe) { memo = []; save("memo", memo); wipe = false; if (cur) drawRight(); } else wipe = true; drawLeft(); return; }
-  const text = memo.map((m) => `のっていない：${m.q}`).join("\n");
+  const text = memo.filter((m) => !WORDS.some((x) => x.y === m.q || x.p === m.q) && !formOf(m.q).length).map((m) => `のっていない：${m.q}`).join("\n") || "のって いない ことばは ないよ";
   let ok = true;
   try { await navigator.clipboard.writeText(text); }
   catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); ok = document.execCommand("copy"); t.remove(); }
