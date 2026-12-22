@@ -195,6 +195,7 @@ function search(q) {
 // 小さい 字や だく点が ちがう だけなら（「きゆうしよく」「ぽうし」）、それを 先に 出す
 // 漢字と ひらがなで 書く 動きや ようすの ことば（聞く・寒い）を 先に
 const kat = (w) => +/[一-鿿々][ぁ-ん]+$/.test(w.p);
+const formOf = (q) => [...new Set(moto(q).flatMap((v) => WORDS.filter((w) => w.y === v).sort((x, y) => kat(y) - kat(x) || !!y.hana - !!x.hana || !!y.ok - !!x.ok)))].slice(0, 8);
 // 形が かわった ことばを、辞書の 形に もどした ものの こうほ
 function moto(q) {
   const out = [], add = (s, t) => out.push(s + t), U = { か: "く", が: "ぐ", さ: "す", た: "つ", な: "ぬ", ば: "ぶ", ま: "む", ら: "る", わ: "う", き: "く", ぎ: "ぐ", し: "す", ち: "つ", に: "ぬ", び: "ぶ", み: "む", り: "る", い: "う" };
@@ -210,6 +211,7 @@ function moto(q) {
   tail(/^(.+?)(?:た|て|たら|よう|られる|させる)$/, (s) => add(s, "る"));
   tail(/^(.+?)(?:れば|ろう|え|れる|せる)$/, (s) => { const c = s.slice(-1); add(s, "る"); });
   if (/^(きた|きて|きます|きました|こない)$/.test(q)) add("", "くる");
+  if (/^(いった|いって|いったら)$/.test(q)) out.unshift("いく");
   return [...new Set(out)].filter((v) => v.length >= 2 && v !== q);
 }
 // near() が 何で 見つけたか。"part" は 前の 何文字かが 同じ だけ なので、打ちまちがいとは 言わない
@@ -228,8 +230,8 @@ function near(q) {
     if (hit.length) return hit.sort((x, y) => (y.y === v) - (x.y === v)).slice(0, 8);
   }
   // 本で 読んだ 形の まま 打っても 引ける（はしった→はしる、たべて→たべる、さむくて→さむい）
-  const base = moto(q).flatMap((v) => WORDS.filter((w) => w.y === v).sort((x, y) => kat(y) - kat(x) || !!y.ok - !!x.ok));
-  if (base.length) { nearKind = "form"; return [...new Set(base)].slice(0, 8); }
+  const base = formOf(q);
+  if (base.length) { nearKind = "form"; return base; }
   for (let n = q.length - 1; n >= 2; n--) {
     const s = q.slice(0, n), hit = WORDS.filter((w) => w.y.startsWith(s) || w.p.startsWith(s));
     if (hit.length) { nearKind = "part"; return hit.slice(0, 8); }
@@ -248,7 +250,10 @@ function drawLeft(keep) {
   $("chars").hidden = mode !== "find" || !!q;
   if (mode === "find" && q) {
     list = search(q);
-    if (list.length) msg = `${list.length}こ 見《み》つかったよ`;
+    // 「かいた」のように 見つかる ことばが あっても、ぴったりが なければ もとの 形（書く）を 先に 出す
+    const fm = list.length && q.length >= 3 && !list.some((w) => w.y === q) ? formOf(q) : [];
+    if (fm.length) { list = [...fm, ...list.filter((w) => !fm.includes(w))]; msg = `「${fm[0].yomi}」の 形が かわった ものかも。${list.length}こ 見《み》つかったよ`; }
+    else if (list.length) msg = `${list.length}こ 見《み》つかったよ`;
     else {
       list = near(q);
       // 打ちまちがい（小さい 字・だく点・「ー」）なら、正しい 書き方を 見せる
