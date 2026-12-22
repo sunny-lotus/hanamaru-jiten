@@ -195,7 +195,7 @@ function search(q) {
 // 小さい 字や だく点が ちがう だけなら（「きゆうしよく」「ぽうし」）、それを 先に 出す
 // 漢字と ひらがなで 書く 動きや ようすの ことば（聞く・寒い）を 先に
 const kat = (w) => +/[一-鿿々][ぁ-ん]+$/.test(w.p);
-const formOf = (q) => [...new Set(moto(q).flatMap((v) => WORDS.filter((w) => w.y === v).sort((x, y) => kat(y) - kat(x) || !!y.hana - !!x.hana || !!y.ok - !!x.ok)))].slice(0, 8);
+const formOf = (q) => [...new Set(moto(q).flatMap((v) => WORDS.filter((w) => w.y === v).sort((x, y) => kat(y) - kat(x) || !!y.rei - !!x.rei || !!y.hana - !!x.hana || !!y.ok - !!x.ok)))].slice(0, 8);
 // 形が かわった ことばを、辞書の 形に もどした ものの こうほ
 function moto(q) {
   const out = [], add = (s, t) => out.push(s + t), U = { か: "く", が: "ぐ", さ: "す", た: "つ", な: "ぬ", ば: "ぶ", ま: "む", ら: "る", わ: "う", き: "く", ぎ: "ぐ", し: "す", ち: "つ", に: "ぬ", び: "ぶ", み: "む", り: "る", い: "う" };
