@@ -215,7 +215,7 @@ function moto(q) {
   return [...new Set(out)].filter((v) => v.length >= 2 && v !== q);
 }
 // near() が 何で 見つけたか。"part" は 前の 何文字かが 同じ だけ なので、打ちまちがいとは 言わない
-let nearKind = "", joshi = "";
+let nearKind = "", joshi = "", found = false; // found：drawLeft で ぴったり 見つかったか
 function near(q) {
   nearKind = "";
   const fq = fold(q), nq = q.normalize("NFD"), d = (w) => [...w.y.normalize("NFD")].filter((c, i) => c !== nq[i]).length;
@@ -253,11 +253,11 @@ function item(w) {
 const CUT = 150; let more = false, follow = false;
 function drawLeft(keep) {
   const q = query(), top = $("hits").scrollTop;
-  let list = [], msg = "", empty = "";
+  let list = [], msg = "", empty = ""; found = false;
   $("tools").hidden = mode !== "memo" || !memo.length;
   $("chars").hidden = mode !== "find" || !!q;
   if (mode === "find" && q) {
-    list = search(q);
+    list = search(q); found = list.length > 0;
     // 「かいた」のように 見つかる ことばが あっても、ぴったりが なければ もとの 形（書く）を 先に 出す
     const fm = list.length && q.length >= 3 && !list.some((w) => w.y === q) ? formOf(q) : [];
     if (fm.length) { list = [...fm, ...list.filter((w) => !fm.includes(w))]; msg = `「${fm[0].yomi}」の 形が かわった ものかも。${list.length}こ 見《み》つかったよ`; }
@@ -382,7 +382,7 @@ $("q").addEventListener("input", () => {
   const q = query(), list = drawLeft();
   if (!q) return;
   // 打って いる あいだは りれきに 入れない
-  if (search(q).length || near(q).length && nearKind !== "part") { cur = list[0]; today = false; } else cur = null;
+  if (found || list.length && nearKind !== "part") { cur = list[0]; today = false; } else cur = null;
   // 一覧は 作り直さず、えらんだ しるしだけ つけかえる（1文字ごとに 2回 作って いたのを 1回に）
   drawRight(); document.querySelectorAll("#hits button").forEach((b) => b.setAttribute("aria-current", !!cur && +b.dataset.i === cur.i));
   // 打つのを やめて 2びょう たったら、ひらいて いる ことばを りれきに 入れる（Enter を おさなくても のこる）
