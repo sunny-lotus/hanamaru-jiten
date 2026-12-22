@@ -163,7 +163,26 @@ const MODES = { find: "さがす", nakama: "なかま", hist: "りれき", fav: 
 let mode = "find", row = "あ", ch = "", group = -1, gRow = "", cur = null, today = false, wipe = false;
 
 // 入れて いる とちゅうの ローマ字（「kあ」の k など）と、まじった 点や 丸は 見ない
-const query = () => toHira($("q").value.normalize("NFKC")).replace(/[a-z]+$/i, "").replace(/[\s。、，．,.！？!?・「」『』（）()]/g, "");
+// 日本語入力を 切りわすれて「neko」と 打っても、ひらがなに して さがす（さいごの 打ちかけの 子音は すてる）
+const ROMA = { a: "あ", i: "い", u: "う", e: "え", o: "お" }, KANA = "かきくけこ|さしすせそ|たちつてと|なにぬねの|はひふへほ|まみむめも|やいゆえよ|らりるれろ|わいうえを|がぎぐげご|ざじずぜぞ|だぢづでど|ばびぶべぼ|ぱぴぷぺぽ".split("|");
+"kstnhmyrwgzdbp".split("").forEach((c, i) => [..."aiueo"].forEach((v, j) => { ROMA[c + v] = KANA[i][j]; }));
+Object.assign(ROMA, { shi: "し", chi: "ち", tsu: "つ", fu: "ふ", ji: "じ", si: "し", ti: "ち", tu: "つ", hu: "ふ", zi: "じ", di: "ぢ", du: "づ", wo: "を", nn: "ん", "-": "ー", fa: "ふぁ", fi: "ふぃ", fe: "ふぇ", fo: "ふぉ", ja: "じゃ", ju: "じゅ", jo: "じょ", je: "じぇ", sha: "しゃ", shu: "しゅ", sho: "しょ", she: "しぇ", cha: "ちゃ", chu: "ちゅ", cho: "ちょ", che: "ちぇ", la: "ぁ", li: "ぃ", lu: "ぅ", le: "ぇ", lo: "ぉ", xa: "ぁ", xi: "ぃ", xu: "ぅ", xe: "ぇ", xo: "ぉ", ltu: "っ", xtu: "っ", lya: "ゃ", lyu: "ゅ", lyo: "ょ", xya: "ゃ", xyu: "ゅ", xyo: "ょ" });
+"kgsztdnhbpmrj".split("").forEach((c) => ["a", "u", "o"].forEach((v) => { const k = ROMA[c + "i"]; if (k && c !== "j") ROMA[c + "y" + v] = k + { a: "ゃ", u: "ゅ", o: "ょ" }[v]; }));
+function roma(t) {
+  let o = "", s = t.toLowerCase();
+  while (s) {
+    if (s[0] === "'") { s = s.slice(1); continue; }
+    // 「onna」は「おんな」（日本語入力では「おんあ」に なるが、子どもは こう 打つ ことが 多い）
+    if (s.startsWith("nn") && /[aiueo]/.test(s[2] || "")) { o += "ん"; s = s.slice(1); continue; }
+    if (s[0] === s[1] && /[bcdfghjklmpqrstvwxyz]/.test(s[0]) && s[0] !== "n") { o += "っ"; s = s.slice(1); continue; }
+    const k = [3, 2, 1].find((n) => ROMA[s.slice(0, n)]);
+    if (k) { o += ROMA[s.slice(0, k)]; s = s.slice(k); continue; }
+    if (s[0] === "n" && s[1] !== "y") { o += "ん"; s = s.slice(1); continue; }
+    break; // 打ちかけ
+  }
+  return o;
+}
+const query = () => toHira((/^[a-z\-']+$/i.test($("q").value.normalize("NFKC")) ? roma($("q").value.normalize("NFKC")) : $("q").value.normalize("NFKC"))).replace(/[a-z]+$/i, "").replace(/[\s。、，．,.！？!?・「」『』（）()]/g, "");
 // 「割り算」のように べつの 書き方で 引いた ときは、その よみの ことばも 出す
 const betsu = (q) => new Set((typeof BETSU === "undefined" ? [] : BETSU).filter(([w]) => w.startsWith(q)).map(([, y]) => toHira(y)));
 function search(q) {
