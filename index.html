@@ -308,9 +308,12 @@ function drawLeft(keep) {
 // にじまらいおんの 絵は 1か所だけに 書く（Canva版は 絵を 文字に して うめこむので、2か所 あると 2倍に なる）
 const NIJI = "common/img/niji.png";
 // ひろがり語の ページ：にじまらいおんが「同じ 漢字を つかう ことば」を 見せる（ことばを 広げる 係）
+// 漢字の 見なれぐあい：じてんの 中で その 漢字を つかう ことばの 数。いちばん めずらしい 漢字で きめる（40こ いじょうは みな 同じ）
+let KF = null;
+const easy = (x) => { if (!KF) { KF = {}; for (const v of WORDS) for (const c of new Set(v.p.match(/[一-鿿]/g) || [])) KF[c] = (KF[c] || 0) + 1; } return Math.min(40, ...(x.p.match(/[一-鿿]/g) || []).map((c) => KF[c])); };
 function kanjiHTML(w) {
   const k = (w.p.match(/[一-鿿]/) || [])[0]; if (!k) return "";
-  const list = WORDS.filter((x) => x !== w && x.p.includes(k)).sort((a, b) => !!b.hana - !!a.hana || a.p.length - b.p.length || a.i - b.i).slice(0, 6);
+  const list = WORDS.filter((x) => x !== w && x.p.includes(k)).sort((a, b) => !!b.hana - !!a.hana || easy(b) - easy(a) || a.p.length - b.p.length || a.i - b.i).slice(0, 6); // 見なれた 漢字だけの ことばを 先に
   if (!list.length) return "";
   return `<div class="says${w.imi.includes("|") ? " s" : ""}"><img src="${NIJI}" alt="にじまらいおん"><div><span class="label">「${k}」を つかう ことば</span><div class="syn k">${list.map((x) => `<button type="button" class="lift k" data-i="${x.i}">${ruby(x.w)}</button>`).join("")}</div></div></div>`;
 }
