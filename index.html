@@ -215,7 +215,7 @@ function moto(q) {
   return [...new Set(out)].filter((v) => v.length >= 2 && v !== q);
 }
 // near() が 何で 見つけたか。"part" は 前の 何文字かが 同じ だけ なので、打ちまちがいとは 言わない
-let nearKind = "";
+let nearKind = "", joshi = "";
 function near(q) {
   nearKind = "";
   const fq = fold(q), nq = q.normalize("NFD"), d = (w) => [...w.y.normalize("NFD")].filter((c, i) => c !== nq[i]).length;
@@ -232,6 +232,11 @@ function near(q) {
   // 本で 読んだ 形の まま 打っても 引ける（はしった→はしる、たべて→たべる、さむくて→さむい）
   const base = formOf(q);
   if (base.length) { nearKind = "form"; return base; }
+  // 文の まま 打った ときの おしまいの「の・に・が」など（がっこうの→がっこう）
+  const jm = q.match(/^(.{2,}?)(から|まで|より|の|に|が|を|は|へ|と|で|も)$/), jw = jm ? WORDS.filter((w) => w.y === jm[1] || w.p === jm[1]) : [];
+  if (jw.length) { nearKind = "joshi"; joshi = jm[2]; return jw.slice(0, 8); }
+  // 数字で 打った とき（1年生→一年生）
+  if (/[1-9]/.test(q)) { const k = q.replace(/(?<![0-9])([1-9])(?![0-9])/g, (m) => "一二三四五六七八九"[m - 1]), hit = WORDS.filter((w) => w.p.startsWith(k)).sort((x, y) => x.p.length - y.p.length); if (k !== q && hit.length) { nearKind = "same"; return hit.slice(0, 8); } }
   for (let n = q.length - 1; n >= 2; n--) {
     const s = q.slice(0, n), hit = WORDS.filter((w) => w.y.startsWith(s) || w.p.startsWith(s));
     if (hit.length) { nearKind = "part"; return hit.slice(0, 8); }
@@ -258,7 +263,7 @@ function drawLeft(keep) {
       list = near(q);
       // 打ちまちがい（小さい 字・だく点・「ー」）なら、正しい 書き方を 見せる
       const typo = list.length && nearKind !== "part";
-      msg = nearKind === "form" ? `「${list[0].yomi}」の 形が かわった ものかな？` : typo ? `「${list[0].yomi}」の ことかな？` : list.length ? "ぴったりの ことばは なかったよ。にて いるのは これかな？" : "見《み》つからなかったよ";
+      msg = nearKind === "joshi" ? `「${list[0].yomi}」に「${joshi}」が ついて いるのかな？` : nearKind === "form" ? `「${list[0].yomi}」の 形が かわった ものかな？` : typo ? `「${list[0].yomi}」の ことかな？` : list.length ? "ぴったりの ことばは なかったよ。にて いるのは これかな？" : "見《み》つからなかったよ";
     }
   } else if (mode === "find") {
     list = WORDS.filter((w) => (ch ? w.f[0] === ch : ROWS[row].includes(w.f[0])));
