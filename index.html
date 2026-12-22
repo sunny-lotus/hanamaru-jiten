@@ -266,7 +266,12 @@ function findWord(p, w, t = "") {
   return WORDS.find((x) => not(x) && x.p === p) || WORDS.find((x) => not(x) && x.yomi === p) || WORDS.find((x) => not(x) && x.y === h && /[一-鿿]/.test(x.p))
     || (by && WORDS.find((x) => not(x) && x.y === toHira(by[1]))) || (base !== p && base.length > 1 && WORDS.find((x) => not(x) && (x.p === base || x.yomi === base)))
     // 「よう虫」→「幼虫」：ふりがなで 読みが 同じで、漢字も ふくまれて いる ことば
-    || (/《/.test(t) && WORDS.find((x) => not(x) && x.y === toHira(t.replace(/[一-鿿々]+《([^》]+)》/g, "$1").replace(/\s/g, "")) && /[一-鿿]/.test(x.p) && [...p].filter((c) => /[一-鿿]/.test(c)).every((c) => x.p.includes(c)))) || null;
+    || (/《/.test(t) && WORDS.find((x) => not(x) && x.y === toHira(t.replace(/[一-鿿々]+《([^》]+)》/g, "$1").replace(/\s/g, "")) && /[一-鿿]/.test(x.p) && [...p].filter((c) => /[一-鿿]/.test(c)).every((c) => x.p.includes(c)))) || bare(p, w, t);
+}
+// 「肩を 落とす」「未満（その 数は 入らない）」：あいだの スペースや（ ）の 書きそえを とって もう 一度 さがす
+function bare(p, w, t) {
+  const cut = (s) => s.replace(/[（(][^）)]*[）)]/g, "").replace(/\s/g, ""), q = cut(p);
+  return q && q !== p ? findWord(q, w, cut(t)) : null;
 }
 // 「にた ことば」は、のって いれば おすと とべる。（ ）の 中は そえ書き
 function synHTML(w) {
