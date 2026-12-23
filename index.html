@@ -232,9 +232,11 @@ function near(q) {
   // 本で 読んだ 形の まま 打っても 引ける（はしった→はしる、たべて→たべる、さむくて→さむい）
   const base = formOf(q);
   if (base.length) { nearKind = "form"; return base; }
-  // 文の まま 打った ときの おしまいの「の・に・が」など（がっこうの→がっこう）
-  const jm = q.match(/^(.{2,}?)(から|まで|より|の|に|が|を|は|へ|と|で|も)$/), jw = jm ? WORDS.filter((w) => w.y === jm[1] || w.p === jm[1]) : [];
+  // 文の まま 打った ときの おしまいの「の・に・が・です・な」など（がっこうの→がっこう、すきです→すき）
+  const jm = q.match(/^(.{2,}?)(でした|だった|です|から|まで|より|だ|な|の|に|が|を|は|へ|と|で|も)$/), jw = jm ? WORDS.filter((w) => w.y === jm[1] || w.p === jm[1]) : [];
   if (jw.length) { nearKind = "joshi"; joshi = jm[2]; return jw.slice(0, 8); }
+  // ていねいな「お・ご」を つけて 打った とき（おみず→水、おさら→皿）
+  if (/^[おご]../.test(q)) { const ow = WORDS.filter((w) => w.y === q.slice(1)); if (ow.length) { nearKind = "o"; joshi = q[0]; return ow.slice(0, 8); } }
   // 数字で 打った とき（1年生→一年生）
   if (/[1-9]/.test(q)) { const k = q.replace(/(?<![0-9])([1-9])(?![0-9])/g, (m) => "一二三四五六七八九"[m - 1]), hit = WORDS.filter((w) => w.p.startsWith(k)).sort((x, y) => x.p.length - y.p.length); if (k !== q && hit.length) { nearKind = "same"; return hit.slice(0, 8); }
     // 数字と ひらがなを まぜた とき（4ねんせい→よねんせい）
@@ -260,13 +262,16 @@ function drawLeft(keep) {
     list = search(q); found = list.length > 0;
     // 「かいた」のように 見つかる ことばが あっても、ぴったりが なければ もとの 形（書く）を 先に 出す
     const fm = list.length && q.length >= 3 && !list.some((w) => w.y === q) ? formOf(q) : [];
+    // 「おみず」のように ていねいな「お・ご」が ついて いたら、「水」を 先に 出す
+    const om = list.length && /^[おご]../.test(q) && !list.some((w) => w.y === q) ? WORDS.filter((w) => w.y === q.slice(1)) : [];
     if (fm.length) { list = [...fm, ...list.filter((w) => !fm.includes(w))]; msg = `「${fm[0].yomi}」の 形が かわった ものかも。${list.length}こ 見《み》つかったよ`; }
+    else if (om.length) { list = [...om, ...list.filter((w) => !om.includes(w))]; msg = `「${om[0].yomi}」に「${q[0]}」を つけたのかな？ ${list.length}こ 見《み》つかったよ`; }
     else if (list.length) msg = `${list.length}こ 見《み》つかったよ`;
     else {
       list = near(q);
       // 打ちまちがい（小さい 字・だく点・「ー」）なら、正しい 書き方を 見せる
       const typo = list.length && nearKind !== "part";
-      msg = nearKind === "joshi" ? `「${list[0].yomi}」に「${joshi}」が ついて いるのかな？` : nearKind === "form" ? `「${list[0].yomi}」の 形が かわった ものかな？` : typo ? `「${list[0].yomi}」の ことかな？` : list.length ? "ぴったりの ことばは なかったよ。にて いるのは これかな？" : "見《み》つからなかったよ";
+      msg = nearKind === "o" ? `「${list[0].yomi}」に「${joshi}」を つけたのかな？` : nearKind === "joshi" ? `「${list[0].yomi}」に「${joshi}」が ついて いるのかな？` : nearKind === "form" ? `「${list[0].yomi}」の 形が かわった ものかな？` : typo ? `「${list[0].yomi}」の ことかな？` : list.length ? "ぴったりの ことばは なかったよ。にて いるのは これかな？" : "見《み》つからなかったよ";
     }
   } else if (mode === "find") {
     list = WORDS.filter((w) => (ch ? w.f[0] === ch : ROWS[row].includes(w.f[0])));
