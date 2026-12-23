@@ -353,9 +353,9 @@ function findWord(p, w, t = "") {
     // 「よう虫」→「幼虫」：ふりがなで 読みが 同じで、漢字も ふくまれて いる ことば
     || (/《/.test(t) && WORDS.find((x) => not(x) && x.y === toHira(t.replace(/[一-鿿々]+《([^》]+)》/g, "$1").replace(/\s/g, "")) && /[一-鿿]/.test(x.p) && [...p].filter((c) => /[一-鿿]/.test(c)).every((c) => x.p.includes(c)))) || kata(p, w) || bare(p, w, t);
 }
-// 「しいたけ」→「シイタケ」：ひらがなで 書いた にた ことばを、同じ なかまの カタカナの ことばに つなぐ（「くず」→ 草の「クズ」は つながない）
+// 「しいたけ」→「シイタケ」：ひらがなで 書いた にた ことばを、同じ なかまの カタカナの ことばに つなぐ（「くず」→ 草の「クズ」のように、生き物・植物で なかまが ちがう ときは つながない）
 function kata(p, w) {
-  return /^[ぁ-んー]+$/.test(p) ? WORDS.find((x) => x !== w && /^[ァ-ヶー]+$/.test(x.p) && x.y === p && x.nakama.some((n) => w.nakama.includes(n))) || null : null;
+  return /^[ぁ-んー]+$/.test(p) ? WORDS.find((x) => x !== w && /^[ァ-ヶー]+$/.test(x.p) && x.y === p && (x.nakama.some((n) => w.nakama.includes(n)) || !x.nakama.some((n) => n === 5 || n === 6))) || null : null;
 }
 // 「肩を 落とす」「未満（その 数は 入らない）」：あいだの スペースや（ ）の 書きそえを とって もう 一度 さがす
 function bare(p, w, t) {
