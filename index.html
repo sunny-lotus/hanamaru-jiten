@@ -367,7 +367,7 @@ function drawRight() {
       ${senseHTML(w)}
     </dl>
     ${w.hana ? `    <div class="says${w.imi.includes("|") ? " s" : ""}"><img src="${NIJI}" alt="にじまらいおん"><div><span class="label">にた ことば</span><div class="syn k">${synHTML(w)}</div></div></div>
-    <div class="says${w.imi.includes("|") ? " s" : ""}"><img src="common/img/hana-happy.png" alt="はなまらいおん"><p class="k">${ruby(w.hana)}</p></div>` : kanjiHTML(w)}
+    <div class="says${w.imi.includes("|") ? " s" : ""}"><img src="common/img/hana-happy.png" alt="はなまらいおん"><p class="k">${ruby(w.hana)}</p></div>` : (w.nita ? `<div class="says${w.imi.includes("|") ? " s" : ""}"><img src="${NIJI}" alt="にじまらいおん"><div><span class="label">にた ことば</span><div class="syn k">${synHTML(w)}</div></div></div>` : "") + kanjiHTML(w).replace(/<img [^>]*>/, (m) => w.nita ? m.replace("<img ", '<img style="visibility:hidden" ') : m)}
     <div class="tags"><span>なかま</span>${w.nakama.map((i) => `<button type="button" class="lift s" data-g="${i}">${ruby(NAKAMA[i])}</button>`).join("")}</div>`;
   $("foot").innerHTML = `<button type="button" class="lift s" data-i="${(w.i + WORDS.length - 1) % WORDS.length}" aria-label="まえの ことば">まえ</button>
     <button type="button" class="lift s" data-i="${(w.i + 1) % WORDS.length}" aria-label="つぎの ことば">つぎ</button>`;
