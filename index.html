@@ -335,8 +335,8 @@ function nakamaHTML(w) {
 function nitaSeen(w) { return new Set((w.nita || "").split(/、(?![^（]*）)/).map((s) => { const t = s.replace(/（.*）$/, ""); return findWord(plain(t), w, t); })); }
 function kanjiHTML(w) {
   const k = (w.p.match(/[一-鿿]/) || [])[0]; if (!k) return nakamaHTML(w);
-  const seen = nitaSeen(w);
-  const list = WORDS.filter((x) => x !== w && !seen.has(x) && x.p.includes(k)).sort((a, b) => !!b.hana - !!a.hana || easy(b) - easy(a) || a.p.length - b.p.length || a.i - b.i).slice(0, 6); // 見なれた 漢字だけの ことばを 先に
+  const seen = nitaSeen(w), share = (x) => x.nakama.some((g) => w.nakama.includes(g)); // 同じ なかまの ことばを 先に（葉脈 → 若葉、言葉では ない）
+  const list = WORDS.filter((x) => x !== w && !seen.has(x) && x.p.includes(k)).sort((a, b) => share(b) - share(a) || !!b.hana - !!a.hana || easy(b) - easy(a) || a.p.length - b.p.length || a.i - b.i).slice(0, 6); // 見なれた 漢字だけの ことばを 先に
   if (!list.length) return nakamaHTML(w); // 同じ 漢字の ことばが ない ときは なかまの ことば
   return `<div class="says${w.imi.includes("|") ? " s" : ""}"><img src="${NIJI}" alt="にじまらいおん"><div><span class="label">「${k}」を つかう ことば</span><div class="syn k">${list.map((x) => `<button type="button" class="lift k" data-i="${x.i}">${ruby(x.w)}</button>`).join("")}</div></div></div>`;
 }
