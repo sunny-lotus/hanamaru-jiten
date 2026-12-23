@@ -456,6 +456,9 @@ $("right").addEventListener("click", (e) => {
     const w = WORDS[+b.dataset.i];
     // つぎ・まえや にた ことばで とんだ ときは、左の ページも その ところを ひらく
     const r = Object.keys(ROWS).find((k) => ROWS[k].includes(w.f[0]));
+    // さがした 一覧・しおり・なかまなどに その ことばが あれば、左は そのまま（「ねこ」で さがして「つぎ」を おしても、さがした 一覧が きえない）
+    const have = $("hits").querySelector(`[data-i="${w.i}"]`);
+    if (have && (mode !== "find" || $("q").value || ch)) { open(w); $("hits").scrollTop = have.offsetTop - $("hits").offsetTop - 96; return; }
     // 左が もう 同じ 行の 一覧なら 作り直さない（「つぎ」を おす たびに 1500こを 作り直して いて、おそい 端末で 1びょう かかった）
     const same = mode === "find" && !$("q").value && !ch && row === r;
     mode = "find"; $("q").value = ""; row = r; ch = "";
