@@ -333,10 +333,14 @@ function nakamaHTML(w) {
   if (!list.length) return "";
   return `<div class="says${w.imi.includes("|") ? " s" : ""}"><img src="${NIJI}" alt="にじまらいおん"><div><span class="label">${ruby(NAKAMA[g])}の なかまの ことば</span><div class="syn k">${list.map((x) => `<button type="button" class="lift k" data-i="${x.i}">${ruby(x.w)}</button>`).join("")}</div></div></div>`;
 }
-// いみの さいごの 漢字の ことば（「楽器。」「星座。」）。「部分。」「こと。」のように 広すぎる ものは つかわない
+// いみの さいごの ことば（「楽器。」「スポーツ。」「鳥。」）。「部分。」「こと。」のように 広すぎる ものは つかわない
 const KIND = new Map();
 function kind(x) {
-  if (!KIND.has(x)) { const m = plain(x.imi.split("|")[0]).match(/([一-鿿]{2,})。$/); KIND.set(x, m && !/^(部分|様子|場所|時間|名前|仕事|有名|表面|相手|問題|方向|先生)$/.test(m[1]) ? m[1] : ""); }
+  if (!KIND.has(x)) {
+    // 「〜楽器。」「〜スポーツ。」「〜鳥。」「カエルの なかま。」
+    const m = plain(x.imi.split("|")[0]).replace(/の?なかま。$/, "。").match(/([一-鿿]{2,}|[ァ-ヴー]{3,}|[木鳥魚虫草花実星国県車店服布紙箱雨風音色線])。$/);
+    KIND.set(x, m && !/^(部分|様子|場所|時間|名前|仕事|有名|表面|相手|問題|方向|先生)$/.test(m[1]) ? m[1] : "");
+  }
   return KIND.get(x);
 }
 // にた ことばに もう 出た ことばは、下の 一覧に くり返さない
