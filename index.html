@@ -322,17 +322,20 @@ let NK = null;
 function nakamaHTML(w) {
   if (!w.nakama.length) return "";
   if (!NK) { NK = NAKAMA.map(() => []); for (const v of WORDS) for (const g of v.nakama) NK[g].push(v); }
+  const seen = nitaSeen(w);
   const g = w.nakama.reduce((a, b) => (NK[b].length < NK[a].length ? b : a)), at = NK[g].indexOf(w);
   // その なかまが いちばん 先に ついて いる ことば → 同じ 書き方と 形（カタカナどうし、「〜い」どうし など）→ 例文が ある → 近い じゅん
   const kt = (x) => (/^[ァ-ヴー]+$/.test(x.p) ? 1 : /^[ぁ-んー]+$/.test(x.p) ? 2 : /[一-鿿]い$/.test(x.p) ? 3 : /^[一-鿿][ぁ-ん]*[うくぐすつぬぶむる]$/.test(x.p) ? 4 : /^[^ぁ-ん]+$/.test(x.p) ? 5 : 0), main = (x) => x.nakama[0] === g || x.nakama.length === 1;
-  const list = NK[g].slice(Math.max(0, at - 40), at + 41).filter((x) => x !== w)
+  const list = NK[g].slice(Math.max(0, at - 40), at + 41).filter((x) => x !== w && !seen.has(x))
     .sort((a, b) => main(b) - main(a) || (kt(b) === kt(w)) - (kt(a) === kt(w)) || !!b.rei - !!a.rei || Math.abs(a.i - w.i) - Math.abs(b.i - w.i)).slice(0, 6).sort((a, b) => a.i - b.i);
   if (!list.length) return "";
   return `<div class="says${w.imi.includes("|") ? " s" : ""}"><img src="${NIJI}" alt="にじまらいおん"><div><span class="label">${ruby(NAKAMA[g])}の なかまの ことば</span><div class="syn k">${list.map((x) => `<button type="button" class="lift k" data-i="${x.i}">${ruby(x.w)}</button>`).join("")}</div></div></div>`;
 }
+// にた ことばに もう 出た ことばは、下の 一覧に くり返さない
+function nitaSeen(w) { return new Set((w.nita || "").split(/、(?![^（]*）)/).map((s) => { const t = s.replace(/（.*）$/, ""); return findWord(plain(t), w, t); })); }
 function kanjiHTML(w) {
   const k = (w.p.match(/[一-鿿]/) || [])[0]; if (!k) return nakamaHTML(w);
-  const seen = new Set((w.nita || "").split(/、(?![^（]*）)/).map((s) => { const t = s.replace(/（.*）$/, ""); return findWord(plain(t), w, t); })); // にた ことばに もう 出た ものは 出さない
+  const seen = nitaSeen(w);
   const list = WORDS.filter((x) => x !== w && !seen.has(x) && x.p.includes(k)).sort((a, b) => !!b.hana - !!a.hana || easy(b) - easy(a) || a.p.length - b.p.length || a.i - b.i).slice(0, 6); // 見なれた 漢字だけの ことばを 先に
   if (!list.length) return nakamaHTML(w); // 同じ 漢字の ことばが ない ときは なかまの ことば
   return `<div class="says${w.imi.includes("|") ? " s" : ""}"><img src="${NIJI}" alt="にじまらいおん"><div><span class="label">「${k}」を つかう ことば</span><div class="syn k">${list.map((x) => `<button type="button" class="lift k" data-i="${x.i}">${ruby(x.w)}</button>`).join("")}</div></div></div>`;
