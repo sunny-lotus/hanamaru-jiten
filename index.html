@@ -322,8 +322,10 @@ function nakamaHTML(w) {
   if (!w.nakama.length) return "";
   if (!NK) { NK = NAKAMA.map(() => []); for (const v of WORDS) for (const g of v.nakama) NK[g].push(v); }
   const g = w.nakama.reduce((a, b) => (NK[b].length < NK[a].length ? b : a)), at = NK[g].indexOf(w);
-  const list = NK[g].slice(Math.max(0, at - 6), at + 7).filter((x) => x !== w).sort((a, b) => Math.abs(a.i - w.i) - Math.abs(b.i - w.i)).slice(0, 12)
-    .sort((a, b) => !!b.rei - !!a.rei || Math.abs(a.i - w.i) - Math.abs(b.i - w.i)).slice(0, 6).sort((a, b) => a.i - b.i);
+  // その なかまが いちばん 先に ついて いる ことば → 同じ 書き方（カタカナどうし など）→ 例文が ある → 近い じゅん
+  const kt = (x) => (/^[ァ-ヴー]+$/.test(x.p) ? 1 : /^[ぁ-んー]+$/.test(x.p) ? 2 : 0), main = (x) => x.nakama[0] === g || x.nakama.length === 1;
+  const list = NK[g].slice(Math.max(0, at - 20), at + 21).filter((x) => x !== w)
+    .sort((a, b) => main(b) - main(a) || (kt(b) === kt(w)) - (kt(a) === kt(w)) || !!b.rei - !!a.rei || Math.abs(a.i - w.i) - Math.abs(b.i - w.i)).slice(0, 6).sort((a, b) => a.i - b.i);
   if (!list.length) return "";
   return `<div class="says${w.imi.includes("|") ? " s" : ""}"><img src="${NIJI}" alt="にじまらいおん"><div><span class="label">${ruby(NAKAMA[g])}の なかまの ことば</span><div class="syn k">${list.map((x) => `<button type="button" class="lift k" data-i="${x.i}">${ruby(x.w)}</button>`).join("")}</div></div></div>`;
 }
