@@ -190,7 +190,7 @@ const query = () => toHira((/^[a-z\-']+$/i.test($("q").value.normalize("NFKC")) 
 // 「割り算」のように べつの 書き方で 引いた ときは、その よみの ことばも 出す
 const betsu = (q) => new Set((typeof BETSU === "undefined" ? [] : BETSU).filter(([w]) => w.startsWith(q)).map(([, y]) => toHira(y)));
 // 同じ 読みの ことばが いくつも ある とき、四年生が よく さがす ほうを 先に（もくせい → 木製 より 木星）
-const YOKU = new Set("木星 橋 雲 公園 帰る 暑い 柿 機械 正確 石 科学 硬貨 雨 紙 花 水星 時計 晴れ 優しい 上げる 糸 今 植える 書く 傘 昨日 君 事 咲く 下 白 近い 着く 飛ぶ 寝る 話す 目 待つ 席 晴れる 用紙".split(" "));
+const YOKU = new Set("木星 橋 雲 公園 帰る 暑い 柿 機械 正確 石 科学 硬貨 雨 紙 花 水星 時計 晴れ 優しい 上げる 糸 今 植える 書く 傘 昨日 君 事 咲く 下 白 近い 着く 飛ぶ 寝る 話す 目 待つ 席 晴れる 用紙 なる 走る 降る".split(" "));
 function search(q) {
   const by = /[一-鿿々]/.test(q) ? betsu(q) : new Set();
   const a = WORDS.filter((w) => w.y.startsWith(q) || w.p.startsWith(q) || by.has(w.y));
@@ -280,7 +280,7 @@ function split(q) {
   if (!YM) { YM = new Map(); for (const w of WORDS) if (/^[ぁ-んー]+$/.test(w.y)) (YM.get(w.y) || YM.set(w.y, []).get(w.y)).push(w); }
   // いちばん 少ない「むり」で 分ける：形が かわった ことば（たべた→食べる）0.95、ことば 1（2文字は 1.3）、「の・は・が」など 1.1、わからない 字 4
   const n = q.length, best = Array(n + 1).fill(Infinity), from = Array(n + 1); best[0] = 0;
-  const rank = (s) => [...s].sort((a, b) => !!b.rei - !!a.rei); // 例文の ある ことばを 先に（きた → 北 より 来る）
+  const rank = (s) => [...s].sort((a, b) => YOKU.has(b.p) - YOKU.has(a.p) || !!b.rei - !!a.rei); // 例文の ある ことばを 先に（きた → 北 より 来る）
   for (let i = 0; i < n; i++) if (best[i] < Infinity) {
     const go = (j, c, s) => { if (best[i] + c < best[j]) { best[j] = best[i] + c; from[j] = [i, s]; } };
     go(i + 1, "のはがをにでとへもやかねよ".includes(q[i]) ? 1.1 : 4, null);
@@ -288,7 +288,10 @@ function split(q) {
       const t = q.slice(i, j), aux = /^(した|して|きた|きて|いた|いて)$/.test(t);
       if (/^(ください|です|でした|ます|ました|だった|から|まで|より|ので|けど)$/.test(t)) go(j, 1.1, null); // ことばの あとに つく もの
       const f = (j - i >= 3 || /[たて]$/.test(t)) && /[たてだでいうくぐすつぬぶむる]$/.test(t) && (aux || !YM.has(t)) ? formOf(t) : [];
-      if (f.length) go(j, aux ? 1.2 : 0.95, Object.assign([...f].sort((a, b) => /[ぁ-ん]$/.test(b.p) - /[ぁ-ん]$/.test(a.p)), { form: 1 })); // 乗る を 脳 より 先に
+      // 「いた・して」は 前が 形の かわった ことばの ときだけ 安く（はながさいた → 長さ＋居る に ならない）
+      // 「に・で」などで はじまる 形（になった → 担う）は、のこりの 形（なった → なる）に 例文が あって、もとの ほうに ない ときだけ、字を 分けた ほうを 先に（はしって → 走る は そのまま）
+      const cost = aux ? (from[i] && from[i][1] && from[i][1].form ? 1.2 : 1.6) : f.length && !f.some((w) => w.rei) && "のはがをにでとへもや".includes(t[0]) && formOf(t.slice(1)).some((w) => w.rei) ? 2.2 : 0.95;
+      if (f.length) go(j, cost, Object.assign([...f].sort((a, b) => YOKU.has(b.p) - YOKU.has(a.p) || /[ぁ-ん]$/.test(b.p) - /[ぁ-ん]$/.test(a.p)), { form: 1 })); // 乗る を 脳 より 先に
       else if (YM.has(t)) go(j, j - i === 2 ? 1.3 : 1, rank(YM.get(t)));
     }
   }
