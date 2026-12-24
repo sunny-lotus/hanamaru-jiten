@@ -201,11 +201,19 @@ function search(q) {
 const kat = (w) => +/[一-鿿々][ぁ-ん]+$/.test(w.p);
 const formOf = (q) => [...new Set(moto(q).flatMap((v) => WORDS.filter((w) => w.y === v).sort((x, y) => kat(y) - kat(x) || !!y.rei - !!x.rei || !!y.hana - !!x.hana || !!y.ok - !!x.ok)))].slice(0, 8);
 // 形が かわった ことばを、辞書の 形に もどした ものの こうほ
-function moto(q) {
+function moto(q, deep = 0) {
+  const E2U = { え: "う", け: "く", げ: "ぐ", せ: "す", て: "つ", ね: "ぬ", べ: "ぶ", め: "む", れ: "る" }, O2U = { お: "う", こ: "く", ご: "ぐ", そ: "す", と: "つ", の: "ぬ", ぼ: "ぶ", も: "む", ろ: "る" };
   const out = [], add = (s, t) => out.push(s + t), U = { か: "く", が: "ぐ", さ: "す", た: "つ", な: "ぬ", ば: "ぶ", ま: "む", ら: "る", わ: "う", き: "く", ぎ: "ぐ", し: "す", ち: "つ", に: "ぬ", び: "ぶ", み: "む", り: "る", い: "う" };
   const tail = (re, f) => { const m = q.match(re); if (m && m[1]) f(m[1], m); };
+  // 「たべている」「よんでいた」「わすれちゃった」→ 食べた・読んだ・忘れた に して もう 一度（2回まで）
+  if (deep < 2) {
+    tail(/^(.+?)(て|で)(?:いる|る|いた|た|いない|ない|いて|ある|あった|おく|おいた|しまう|しまった|もらう|もらった|くれた|くれる|みる|みた|みたい)$/, (s, m) => moto(s + (m[2] === "で" ? "だ" : "た"), deep + 1).forEach((v) => out.push(v)));
+    tail(/^(.+?)(ちゃ|じゃ)(?:う|った)$/, (s, m) => moto(s + (m[2] === "じゃ" ? "だ" : "た"), deep + 1).forEach((v) => out.push(v)));
+    // 「たべたい」「いきたかった」→ 食べ・行き（ます の 形）に して もどす
+    tail(/^(.+?)(?:たい|たかった|たくない|たくて|たがる)$/, (s) => moto(s + "ます", deep + 1).forEach((v) => out.push(v)));
+  }
   tail(/^(.+?)(?:ませんでした|ました|ません|ます|ましょう)$/, (s) => { const c = s.slice(-1); if (U[c]) add(s.slice(0, -1), U[c]); add(s, "る"); if (s.endsWith("し")) add(s.slice(0, -1), "する"); if (s.endsWith("き")) add(s.slice(0, -1), "くる"); });
-  tail(/^(.+?)(?:なかった|なくて|ない)$/, (s) => { const c = s.slice(-1); if (U[c] && "かがさたなばまらわ".includes(c)) add(s.slice(0, -1), U[c]); add(s, "る"); if (s.endsWith("し")) add(s.slice(0, -1), "する"); if (s.endsWith("こ")) add(s.slice(0, -1), "くる"); if (s.endsWith("く")) add(s.slice(0, -1), "い"); });
+  tail(/^(.+?)(?:なかった|なくて|ない)$/, (s) => { const c = s.slice(-1); if (U[c] && "かがさたなばまらわ".includes(c)) add(s.slice(0, -1), U[c]); add(s, "る"); if (s.endsWith("し")) add(s.slice(0, -1), "する"); if (s.endsWith("こ")) add(s.slice(0, -1), "くる"); if (s.endsWith("く")) add(s.slice(0, -1), "い"); if (E2U[c]) add(s.slice(0, -1), E2U[c]); });
   tail(/^(.+?)(?:った|って|ったら)$/, (s) => ["う", "つ", "る"].forEach((t) => add(s, t)));
   tail(/^(.+?)(?:んだ|んで|んだら)$/, (s) => ["む", "ぶ", "ぬ"].forEach((t) => add(s, t)));
   tail(/^(.+?)(?:いた|いて|いたら)$/, (s) => { add(s, "く"); add(s + "い", "る"); });
@@ -215,7 +223,6 @@ function moto(q) {
   tail(/^(.+?)(?:た|て|たら|よう|られる|させる)$/, (s) => add(s, "る"));
   tail(/^(.+?)(?:れば|ろう|え|れる|せる)$/, (s) => { const c = s.slice(-1); add(s, "る"); });
   // 「よめる」→ 読む、「いこう」→ 行く（できる 形・さそう 形）
-  const E2U = { え: "う", け: "く", げ: "ぐ", せ: "す", て: "つ", ね: "ぬ", べ: "ぶ", め: "む", れ: "る" }, O2U = { お: "う", こ: "く", ご: "ぐ", そ: "す", と: "つ", の: "ぬ", ぼ: "ぶ", も: "む", ろ: "る" };
   tail(/^(.+)([えけげせてねべめれ])る$/, (s, m) => add(s, E2U[m[2]]));
   tail(/^(.+)([おこごそとのぼもろ])う$/, (s, m) => add(s, O2U[m[2]]));
   if (/^(きた|きて|きます|きました|こない)$/.test(q)) out.unshift("くる");
