@@ -190,7 +190,7 @@ const query = () => toHira((/^[a-z\-']+$/i.test($("q").value.normalize("NFKC")) 
 // 「割り算」のように べつの 書き方で 引いた ときは、その よみの ことばも 出す
 const betsu = (q) => new Set((typeof BETSU === "undefined" ? [] : BETSU).filter(([w]) => w.startsWith(q)).map(([, y]) => toHira(y)));
 // 同じ 読みの ことばが いくつも ある とき、四年生が よく さがす ほうを 先に（もくせい → 木製 より 木星）
-const YOKU = new Set("木星 橋 雲 公園 帰る 暑い 柿 機械 正確 石 科学 硬貨 雨 紙 花 水星 時計 晴れ".split(" "));
+const YOKU = new Set("木星 橋 雲 公園 帰る 暑い 柿 機械 正確 石 科学 硬貨 雨 紙 花 水星 時計 晴れ 優しい".split(" "));
 function search(q) {
   const by = /[一-鿿々]/.test(q) ? betsu(q) : new Set();
   const a = WORDS.filter((w) => w.y.startsWith(q) || w.p.startsWith(q) || by.has(w.y));
