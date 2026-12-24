@@ -188,12 +188,14 @@ function roma(t) {
 const query = () => toHira((/^[a-z\-']+$/i.test($("q").value.normalize("NFKC")) ? roma($("q").value.normalize("NFKC")) : $("q").value.normalize("NFKC"))).replace(/[a-z]+$/i, "").replace(/[\s。、，．,.！？!?・「」『』（）()]/g, "");
 // 「割り算」のように べつの 書き方で 引いた ときは、その よみの ことばも 出す
 const betsu = (q) => new Set((typeof BETSU === "undefined" ? [] : BETSU).filter(([w]) => w.startsWith(q)).map(([, y]) => toHira(y)));
+// 同じ 読みの ことばが いくつも ある とき、四年生が よく さがす ほうを 先に（もくせい → 木製 より 木星）
+const YOKU = new Set("木星 橋 雲 公園 帰る 暑い 柿 機械 正確 石 科学 硬貨 雨 紙 花 水星 時計 晴れ".split(" "));
 function search(q) {
   const by = /[一-鿿々]/.test(q) ? betsu(q) : new Set();
   const a = WORDS.filter((w) => w.y.startsWith(q) || w.p.startsWith(q) || by.has(w.y));
   // ことばの とちゅうに ある ものも 出す。ただし 2字の ときは カタカナの ことばの まん中（「これ」→ チョコレート）は 出さない。おわりは 出す（「ねこ」→ ヤマネコ）
   const b = WORDS.filter((w) => !a.includes(w) && q.length > 1 && (w.y.includes(q) || w.p.includes(q)) && !(q.length === 2 && /^[ァ-ヴー・]+$/.test(w.p) && !w.y.endsWith(q)));
-  return a.sort((x, y) => (y.y === q) - (x.y === q) || x.i - y.i).concat(b);
+  return a.sort((x, y) => (y.y === q) - (x.y === q) || (y.y === q && YOKU.has(y.p)) - (x.y === q && YOKU.has(x.p)) || x.i - y.i).concat(b);
 }
 // のって いない とき：はじめの 2文字 以上が 同じ ことば（「あわてて」→「あわてる」）
 // 小さい 字や だく点が ちがう だけなら（「きゆうしよく」「ぽうし」）、それを 先に 出す
@@ -209,10 +211,10 @@ function moto(q, deep = 0) {
   if (deep < 2) {
     tail(/^(.+?)(て|で)(?:いる|る|いた|た|いない|ない|いて|ある|あった|おく|おいた|しまう|しまった|もらう|もらった|くれた|くれる|みる|みた|きた|きて|くる|いく|いった|みたい)$/, (s, m) => moto(s + (m[2] === "で" ? "だ" : "た"), deep + 1).forEach((v) => out.push(v)));
     tail(/^(.+?)(ちゃ|じゃ)(?:う|った)$/, (s, m) => moto(s + (m[2] === "じゃ" ? "だ" : "た"), deep + 1).forEach((v) => out.push(v)));
-    // 「たべたい」「いきたかった」→ 食べ・行き（ます の 形）に して もどす
     // 「ほめられた」「かかれた」→ 褒める・書く（される 形）
   tail(/^(.+?)られ(?:た|て|ない|なかった|る|ます|ました)$/, (s) => add(s, "る"));
   tail(/^(.+)([かがさたなばまわ])れ(?:た|て|ない|なかった|る|ます|ました)$/, (s, m) => add(s, U[m[2]]));
+    // 「たべたい」「いきたかった」→ 食べ・行き（ます の 形）に して もどす
   tail(/^(.+?)(?:たい|たかった|たくない|たくて|たがる)$/, (s) => moto(s + "ます", deep + 1).forEach((v) => out.push(v)));
   }
   tail(/^(.+?)(?:ませんでした|ました|ません|ます|ましょう)$/, (s) => { const c = s.slice(-1); if (U[c]) add(s.slice(0, -1), U[c]); add(s, "る"); if (s.endsWith("し")) add(s.slice(0, -1), "する"); if (s.endsWith("き")) add(s.slice(0, -1), "くる"); });
