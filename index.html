@@ -214,7 +214,12 @@ function moto(q) {
   tail(/^(.+?)(?:かった|くて|くない|く|かったら|ければ|さ)$/, (s) => add(s, "い"));
   tail(/^(.+?)(?:た|て|たら|よう|られる|させる)$/, (s) => add(s, "る"));
   tail(/^(.+?)(?:れば|ろう|え|れる|せる)$/, (s) => { const c = s.slice(-1); add(s, "る"); });
-  if (/^(きた|きて|きます|きました|こない)$/.test(q)) add("", "くる");
+  // 「よめる」→ 読む、「いこう」→ 行く（できる 形・さそう 形）
+  const E2U = { え: "う", け: "く", げ: "ぐ", せ: "す", て: "つ", ね: "ぬ", べ: "ぶ", め: "む", れ: "る" }, O2U = { お: "う", こ: "く", ご: "ぐ", そ: "す", と: "つ", の: "ぬ", ぼ: "ぶ", も: "む", ろ: "る" };
+  tail(/^(.+)([えけげせてねべめれ])る$/, (s, m) => add(s, E2U[m[2]]));
+  tail(/^(.+)([おこごそとのぼもろ])う$/, (s, m) => add(s, O2U[m[2]]));
+  if (/^(きた|きて|きます|きました|こない)$/.test(q)) out.unshift("くる");
+  if (/^(した|して|します|しました|しない|しよう)$/.test(q)) out.unshift("する");
   if (/^(いった|いって|いったら)$/.test(q)) out.unshift("いく");
   return [...new Set(out)].filter((v) => v.length >= 2 && v !== q);
 }
@@ -265,9 +270,12 @@ function drawLeft(keep) {
   if (mode === "find" && q) {
     list = search(q); found = list.length > 0;
     // 「かいた」のように 見つかる ことばが あっても、ぴったりが なければ もとの 形（書く）を 先に 出す
-    const fm = list.length && q.length >= 3 && !list.some((w) => w.y === q) ? formOf(q) : [];
+    const fm = list.length && (q.length >= 3 || /^.[たてだで]$/.test(q)) && !list.some((w) => w.y === q) ? formOf(q) : []; // 「みた」→ 見る も
     // 「おみず」のように ていねいな「お・ご」が ついて いたら、「水」を 先に 出す
     const om = list.length && /^[おご]../.test(q) && !list.some((w) => w.y === q) ? WORDS.filter((w) => w.y === q.slice(1)) : [];
+    // 「いこう（以降）」「きた（北）」のように ぴったりが あっても、形が かわった もの（行く・来る）を すぐ 下に 出す
+    const ex = list.filter((w) => w.y === q), fx = ex.length && /^.+[たてだでうる]$/.test(q) ? formOf(q).filter((w) => !ex.includes(w)).slice(0, 3) : [];
+    if (fx.length) list = [...ex, ...fx, ...list.filter((w) => !ex.includes(w) && !fx.includes(w))];
     if (fm.length) { list = [...fm, ...list.filter((w) => !fm.includes(w))]; msg = `「${fm[0].yomi}」の 形が かわった ものかも。${list.length}こ 見《み》つかったよ`; }
     else if (om.length) { list = [...om, ...list.filter((w) => !om.includes(w))]; msg = `「${om[0].yomi}」に「${q[0]}」を つけたのかな？ ${list.length}こ 見《み》つかったよ`; }
     else if (list.length) msg = `${list.length}こ 見《み》つかったよ`;
