@@ -303,7 +303,7 @@ const CUT = 150; let more = false, follow = false;
 function drawLeft(keep) {
   const q = query(), top = $("hits").scrollTop;
   let list = [], msg = "", empty = ""; found = false;
-  $("tools").hidden = mode !== "memo" || !memo.length;
+  $("tools").hidden = !(mode === "memo" && memo.length || mode === "hist" && hist.length);
   $("chars").hidden = mode !== "find" || !!q;
   if (mode === "find" && q) {
     list = search(q); found = list.length > 0;
@@ -356,7 +356,9 @@ function drawLeft(keep) {
   $("modes").innerHTML = Object.entries(MODES).map(([k, t]) => `<button type="button" class="lift s" data-m="${k}" aria-pressed="${k === mode}">${esc(plain(t))}</button>`).join("");
   $("chars").innerHTML = [...ROWS[row]].filter((c) => WORDS.some((w) => w.f[0] === c)).map((c) => `<button type="button" class="lift k" data-c="${c}" aria-pressed="${c === ch}">${c}</button>`).join("");
   $("tabs").innerHTML = Object.keys(ROWS).map((r) => `<button type="button" data-r="${r}" aria-label="${r}行" aria-pressed="${mode === "nakama" ? r === gRow : mode === "find" && !q && r === row}">${r}</button>`).join("");
-  $("tools").innerHTML = `<button type="button" class="lift s" data-t="copy">コピーする</button><button type="button" class="lift s" data-t="wipe">${wipe ? "ほんとうに けす" : "ぜんぶ けす"}</button>`;
+  // りれきは、同じ 端末を つかう 人に 見られないよう けせる
+  $("tools").innerHTML = mode === "hist" ? `<button type="button" class="lift s" data-t="wipe">${wipe ? "ほんとうに けす" : "りれきを ぜんぶ けす"}</button>`
+    : `<button type="button" class="lift s" data-t="copy">コピーする</button><button type="button" class="lift s" data-t="wipe">${wipe ? "ほんとうに けす" : "ぜんぶ けす"}</button>`;
   return list;
 }
 
@@ -507,7 +509,7 @@ $("msg").addEventListener("click", (e) => { if (e.target.closest("[data-g]")) op
 $("hits").addEventListener("click", (e) => { if (e.target.closest("[data-more]")) { const h = $("hits"), b = [...h.querySelectorAll("[data-i]")].find((x) => x.offsetTop >= h.scrollTop), d = b ? b.offsetTop - h.scrollTop : 0; more = true; drawLeft(); const n = b && h.querySelector(`[data-i="${b.dataset.i}"]`); if (n) h.scrollTop = n.offsetTop - d; return; } const g = e.target.closest("[data-g]"); if (g) { openGroup(+g.dataset.g); return; } const b = e.target.closest("[data-i]"); if (b) open(WORDS[+b.dataset.i]); });
 $("tools").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-t]"); if (!b) return;
-  if (b.dataset.t === "wipe") { if (wipe) { memo = []; save("memo", memo); wipe = false; if (cur) drawRight(); } else wipe = true; drawLeft(); return; }
+  if (b.dataset.t === "wipe") { if (wipe) { if (mode === "hist") { hist = []; save("rekishi", hist); } else { memo = []; save("memo", memo); } wipe = false; if (cur) drawRight(); } else wipe = true; drawLeft(); return; }
   const text = memo.filter((m) => !WORDS.some((x) => x.y === m.q || x.p === m.q) && !formOf(m.q).length).map((m) => `のっていない：${m.q}`).join("\n") || "のって いない ことばは ないよ";
   let ok = true;
   try { await navigator.clipboard.writeText(text); }
