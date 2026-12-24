@@ -191,7 +191,8 @@ const betsu = (q) => new Set((typeof BETSU === "undefined" ? [] : BETSU).filter(
 function search(q) {
   const by = /[一-鿿々]/.test(q) ? betsu(q) : new Set();
   const a = WORDS.filter((w) => w.y.startsWith(q) || w.p.startsWith(q) || by.has(w.y));
-  const b = WORDS.filter((w) => !a.includes(w) && q.length > 1 && (w.y.includes(q) || w.p.includes(q)));
+  // ことばの とちゅうに ある ものも 出す。ただし 2字の ときは カタカナの ことばの まん中（「これ」→ チョコレート）は 出さない。おわりは 出す（「ねこ」→ ヤマネコ）
+  const b = WORDS.filter((w) => !a.includes(w) && q.length > 1 && (w.y.includes(q) || w.p.includes(q)) && !(q.length === 2 && /^[ァ-ヴー・]+$/.test(w.p) && !w.y.endsWith(q)));
   return a.sort((x, y) => (y.y === q) - (x.y === q) || x.i - y.i).concat(b);
 }
 // のって いない とき：はじめの 2文字 以上が 同じ ことば（「あわてて」→「あわてる」）
