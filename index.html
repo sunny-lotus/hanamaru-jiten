@@ -219,7 +219,7 @@ function moto(q, deep = 0) {
   tail(/^(.+?)(?:たい|たかった|たくない|たくて|たがる)$/, (s) => moto(s + "ます", deep + 1).forEach((v) => out.push(v)));
   }
   tail(/^(.+?)(?:ませんでした|ました|ません|ます|ましょう)$/, (s) => { const c = s.slice(-1); if (U[c]) add(s.slice(0, -1), U[c]); add(s, "る"); if (s.endsWith("し")) add(s.slice(0, -1), "する"); if (s.endsWith("き")) add(s.slice(0, -1), "くる"); });
-  tail(/^(.+?)(?:なかった|なくて|ない)$/, (s) => { const c = s.slice(-1); if (U[c] && "かがさたなばまらわ".includes(c)) add(s.slice(0, -1), U[c]); add(s, "る"); if (s.endsWith("し")) add(s.slice(0, -1), "する"); if (s.endsWith("こ")) add(s.slice(0, -1), "くる"); if (s.endsWith("く")) add(s.slice(0, -1), "い"); if (E2U[c]) add(s.slice(0, -1), E2U[c]); });
+  tail(/^(.+?)(?:なかった|なくて|ない|ずに|ず)$/, (s) => { const c = s.slice(-1); if (U[c] && "かがさたなばまらわ".includes(c)) add(s.slice(0, -1), U[c]); add(s, "る"); if (s.endsWith("し")) add(s.slice(0, -1), "する"); if (s.endsWith("こ")) add(s.slice(0, -1), "くる"); if (s.endsWith("く")) add(s.slice(0, -1), "い"); if (E2U[c]) add(s.slice(0, -1), E2U[c]); });
   tail(/^(.+?)(?:った|って|ったら)$/, (s) => ["う", "つ", "る"].forEach((t) => add(s, t)));
   tail(/^(.+?)(?:んだ|んで|んだら)$/, (s) => ["む", "ぶ", "ぬ"].forEach((t) => add(s, t)));
   tail(/^(.+?)(?:いた|いて|いたら)$/, (s) => { add(s, "く"); add(s + "い", "る"); });
@@ -287,10 +287,11 @@ function split(q) {
     for (let j = i + 2; j <= Math.min(n, i + 12); j++) {
       const t = q.slice(i, j), aux = /^(した|して|きた|きて|いた|いて)$/.test(t);
       if (/^(ください|です|でした|ます|ました|だった|から|まで|より|ので|けど)$/.test(t)) go(j, 1.1, null); // ことばの あとに つく もの
-      const f = (j - i >= 3 || /[たて]$/.test(t)) && /[たてだでいうくぐすつぬぶむる]$/.test(t) && (aux || !YM.has(t)) ? formOf(t) : [];
+      const f = (j - i >= 3 || /[たて]$/.test(t)) && /[たてだでいうくぐすつぬぶむるず]$/.test(t) && (aux || !YM.has(t) || !YM.get(t).some((w) => w.rei)) ? formOf(t) : []; // かいて → 書く（例文の ない 買い手 より 先）
       // 「いた・して」は 前が 形の かわった ことばの ときだけ 安く（はながさいた → 長さ＋居る に ならない）
       // 「に・で」などで はじまる 形（になった → 担う）は、のこりの 形（なった → なる）に 例文が あって、もとの ほうに ない ときだけ、字を 分けた ほうを 先に（はしって → 走る は そのまま）
-      const cost = aux ? (from[i] && from[i][1] && from[i][1].form ? 1.2 : 1.6) : f.length && !f.some((w) => w.rei) && "のはがをにでとへもや".includes(t[0]) && formOf(t.slice(1)).some((w) => w.rei) ? 2.2 : 0.95;
+      const cost = aux ? (from[i] && from[i][1] && from[i][1].form ? 1.2 : 1.6) : f.length && !f.some((w) => w.rei) && "のはがをにでとへもや".includes(t[0]) && formOf(t.slice(1)).some((w) => w.rei) ? 2.2
+        : j - i === 2 ? 1.4 : 1.2 - 0.06 * (j - i); // 長い 形ほど 安く（さむかった → 寒い が はさむ＋かった に 勝つ）、2文字は 高く（のた → 乗る に しない）
       if (f.length) go(j, cost, Object.assign([...f].sort((a, b) => YOKU.has(b.p) - YOKU.has(a.p) || /[ぁ-ん]$/.test(b.p) - /[ぁ-ん]$/.test(a.p)), { form: 1 })); // 乗る を 脳 より 先に
       else if (YM.has(t)) go(j, j - i === 2 ? 1.3 : 1, rank(YM.get(t)));
     }
