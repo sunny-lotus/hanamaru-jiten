@@ -258,11 +258,32 @@ function near(q) {
     // 数字と ひらがなを まぜた とき（4ねんせい→よねんせい）
     const R = [, ["いち", "いっ", "ひと"], ["に", "ふた"], ["さん", "みっ"], ["よ", "よん", "し", "よっ"], ["ご", "いつ"], ["ろく", "ろっ", "むっ"], ["なな", "しち"], ["はち", "はっ", "やっ"], ["きゅう", "く", "ここの"]], m = q.match(/^([1-9])([ぁ-ん]+)$/);
     if (m) { const ys = R[+m[1]].map((r) => r + m[2]), hit2 = WORDS.filter((w) => ys.includes(w.y)); if (hit2.length) { nearKind = "same"; return hit2.slice(0, 8); } } }
+  // 文の まま 打った とき（あかいりんご → 赤い・りんご、きょうはいいてんき → 今日・いい・天気）
+  const sp = split(q); if (sp.length) { nearKind = "split"; return sp; }
   for (let n = q.length - 1; n >= 2; n--) {
     const s = q.slice(0, n), hit = WORDS.filter((w) => w.y.startsWith(s) || w.p.startsWith(s));
     if (hit.length) { nearKind = "part"; return hit.slice(0, 8); }
   }
   return [];
+}
+
+// ひらがなの 文を、のって いる ことばに 前から 分ける（長い ことばを 先に）。あいだの「の・は・が」などは とばす
+let YM = null;
+function split(q) {
+  if (q.length < 5 || !/^[ぁ-んー]+$/.test(q)) return [];
+  if (!YM) { YM = new Map(); for (const w of WORDS) if (/^[ぁ-んー]+$/.test(w.y)) (YM.get(w.y) || YM.set(w.y, []).get(w.y)).push(w); }
+  // いちばん 少ない「むり」で 分ける：ことば 1（2文字は 1.3）、「の・は・が」など 1.1、わからない 字 4
+  const n = q.length, best = Array(n + 1).fill(Infinity), from = Array(n + 1); best[0] = 0;
+  for (let i = 0; i < n; i++) if (best[i] < Infinity) {
+    const go = (j, c, s) => { if (best[i] + c < best[j]) { best[j] = best[i] + c; from[j] = [i, s]; } };
+    go(i + 1, "のはがをにでとへもやかねよ".includes(q[i]) ? 1.1 : 4, null);
+    for (let j = i + 2; j <= Math.min(n, i + 12); j++) { const s = YM.get(q.slice(i, j)); if (s) go(j, j - i === 2 ? 1.3 : 1, s); }
+  }
+  const segs = []; let got = 0;
+  for (let j = n; j > 0; j = from[j][0]) if (from[j][1]) { segs.unshift(from[j][1]); got += j - from[j][0]; }
+  const out = segs.map((s) => s[0]);
+  for (const s of segs) for (const w of s.slice(1, 3)) out.push(w);
+  return [...new Set(out)].slice(0, 8);
 }
 
 function item(w) {
@@ -289,8 +310,8 @@ function drawLeft(keep) {
     else {
       list = near(q);
       // 打ちまちがい（小さい 字・だく点・「ー」）なら、正しい 書き方を 見せる
-      const typo = list.length && nearKind !== "part";
-      msg = nearKind === "o" ? `「${list[0].yomi}」に「${joshi}」を つけたのかな？` : nearKind === "joshi" ? `「${list[0].yomi}」に「${joshi}」が ついて いるのかな？` : nearKind === "form" ? `「${list[0].yomi}」の 形が かわった ものかな？` : typo ? `「${list[0].yomi}」の ことかな？` : list.length ? "ぴったりの ことばは なかったよ。にて いるのは これかな？" : "見《み》つからなかったよ";
+      const typo = list.length && nearKind !== "part" && nearKind !== "split";
+      msg = nearKind === "o" ? `「${list[0].yomi}」に「${joshi}」を つけたのかな？` : nearKind === "joshi" ? `「${list[0].yomi}」に「${joshi}」が ついて いるのかな？` : nearKind === "form" ? `「${list[0].yomi}」の 形が かわった ものかな？` : nearKind === "split" ? "ことばを 分けて しらべたよ。" : typo ? `「${list[0].yomi}」の ことかな？` : list.length ? "ぴったりの ことばは なかったよ。にて いるのは これかな？" : "見《み》つからなかったよ";
     }
   } else if (mode === "find") {
     list = WORDS.filter((w) => (ch ? w.f[0] === ch : ROWS[row].includes(w.f[0])));
@@ -443,7 +464,7 @@ $("q").addEventListener("input", () => {
   const q = query(), list = drawLeft();
   if (!q) return;
   // 打って いる あいだは りれきに 入れない
-  if (found || list.length && nearKind !== "part") { cur = list[0]; today = false; } else cur = null;
+  if (found || list.length && nearKind !== "part" && nearKind !== "split") { cur = list[0]; today = false; } else cur = null;
   // 一覧は 作り直さず、えらんだ しるしだけ つけかえる（1文字ごとに 2回 作って いたのを 1回に）
   drawRight(); document.querySelectorAll("#hits button").forEach((b) => b.setAttribute("aria-current", !!cur && +b.dataset.i === cur.i));
   // 打つのを やめて 2びょう たったら、ひらいて いる ことばを りれきに 入れる（Enter を おさなくても のこる）
