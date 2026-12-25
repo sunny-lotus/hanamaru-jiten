@@ -464,10 +464,16 @@ function senseHTML(w) {
   const kyoka = (t) => ruby(t).replace(/〔(.*?)〕/, '<span class="kyoka">$1</span>');
   return `<dt>いみ</dt><dd><ol class="senses k">${imi.map((t, i) => `<li><b>${"①②③"[i]}</b><div><p>${kyoka(t)}</p>${rei[i] ? `<p class="rei">${ruby(rei[i])}</p>` : ""}</div></li>`).join("")}</ol></dd>`;
 }
+let bunSplit = false;
 function drawRight() {
   const w = cur, q = query();
   $("ribbon").hidden = !w || !fav.includes(w.id);
   $("foot").hidden = !w;
+  if (!w && bunSplit && mode === "find" && q) { // 文で 打った とき：ことばは 左に 見つかって いるので「のって いない」とは 言わない
+    $("entry").innerHTML = `<div class="none k"><img src="common/img/niji.png" alt="">
+      <p>${ruby("文《ぶん》の 中《なか》の ことばを ならべたよ。しらべたい ことばを えらんでね。")}</p></div>`;
+    return;
+  }
   if (!w) {
     const done = memo.some((m) => m.q === q);
     $("entry").innerHTML = `<div class="none k"><img src="common/img/hana-komatta.png" alt="">
@@ -500,6 +506,7 @@ $("q").addEventListener("input", () => {
   if (!q) return;
   // 打って いる あいだは りれきに 入れない
   if (found || list.length && nearKind !== "part" && nearKind !== "split") { cur = list[0]; today = false; } else cur = null;
+  bunSplit = !found && list.length > 0 && nearKind === "split";
   // 一覧は 作り直さず、えらんだ しるしだけ つけかえる（1文字ごとに 2回 作って いたのを 1回に）
   drawRight(); document.querySelectorAll("#hits button").forEach((b) => b.setAttribute("aria-current", !!cur && +b.dataset.i === cur.i));
   // 打つのを やめて 2びょう たったら、ひらいて いる ことばを りれきに 入れる（Enter を おさなくても のこる）
