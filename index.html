@@ -303,7 +303,7 @@ function split(q) {
   const n = q.length, best = Array(n + 1).fill(Infinity), from = Array(n + 1); best[0] = 0;
   const rank = (s) => [...s].sort((a, b) => YOKU.has(b.p) - YOKU.has(a.p) || !!b.rei - !!a.rei); // 例文の ある ことばを 先に（きた → 北 より 来る）
   for (let i = 0; i < n; i++) if (best[i] < Infinity) {
-    const go = (j, c, s) => { if (best[i] + c < best[j]) { best[j] = best[i] + c; from[j] = [i, s]; } };
+    const go = (j, c, s) => { if (best[i] + c < best[j]) { best[j] = best[i] + c; from[j] = [i, s, c]; } };
     go(i + 1, "のはがをにでとへもやかねよ".includes(q[i]) ? 1.1 : 4, null);
     // 1文字の ことば（はをみがいた → 歯、えをかいた → 絵）は、あとに「を・が・に」などが つづく ときだけ
     if (PM.has(q[i])) go(i + 1, 1.05, rank(PM.get(q[i]))); // 漢字 1字の ことば（日・手）
@@ -321,8 +321,8 @@ function split(q) {
       else if (YM.has(t)) go(j, j - i === 2 ? 1.3 : 1, rank(YM.get(t)));
     }
   }
-  const segs = []; let got = 0;
-  for (let j = n; j > 0; j = from[j][0]) if (from[j][1]) { segs.unshift(from[j][1]); got += j - from[j][0]; }
+  const segs = []; let got = 0; split.unk = 0;
+  for (let j = n; j > 0; j = from[j][0]) if (from[j][1]) { segs.unshift(from[j][1]); got += j - from[j][0]; } else if (from[j][2] === 4) split.unk++; // わからない 字の 数（のって いない ことばかも）
   if (!segs.length || got < n * 0.5) return [];
   const out = segs.flatMap((s) => s.slice(0, 2)); // ふって → 振る・降る、かく → 角・書く の どちらも、ならべて
   return [...new Set(out)].slice(0, 8);
@@ -476,7 +476,7 @@ function senseHTML(w) {
   const kyoka = (t) => ruby(t).replace(/〔(.*?)〕/, '<span class="kyoka">$1</span>');
   return `<dt>いみ</dt><dd><ol class="senses k">${imi.map((t, i) => `<li><b>${"①②③"[i]}</b><div><p>${kyoka(t)}</p>${rei[i] ? `<p class="rei">${ruby(rei[i])}</p>` : ""}</div></li>`).join("")}</ol></dd>`;
 }
-let bunSplit = false;
+let bunSplit = false, bunOdd = false; // bunOdd：分けた 中に わからない 字が ある（のって いない ことばかも）
 function drawRight() {
   const w = cur, q = query();
   $("ribbon").hidden = !w || !fav.includes(w.id);
@@ -484,11 +484,11 @@ function drawRight() {
   const done = memo.some((m) => m.q === q);
   const noko = `<button type="button" class="lift" id="noko" ${done ? "disabled" : ""}>${ruby(done ? "メモに のこしたよ" : "先生《せんせい》への メモに のこす")}</button>`;
   if (!w && bunSplit && mode === "find" && q) { // 文で 打った とき：ことばは 左に 見つかって いるので「のって いない」とは 言わない
-    // 「ぽけもんかーど」のような のって いない ことばも 分けられて しまうので、メモにも のこせるように する
+    // 「ぽけもんかーど」のような のって いない ことばも 分けられて しまうので、わからない 字が ある ときは メモにも のこせるように する
     $("entry").innerHTML = `<div class="none k"><img src="common/img/niji.png" alt="">
       <p>${ruby("文《ぶん》の 中《なか》の ことばを ならべたよ。しらべたい ことばを えらんでね。")}</p>
-      <p>${ruby(`「${q}」で ひとつの ことばなら、先生《せんせい》への メモに のこせるよ。`)}</p>
-      ${noko}</div>`;
+      ${bunOdd ? `<p>${ruby(`「${q}」で ひとつの ことばなら、先生《せんせい》への メモに のこせるよ。`)}</p>
+      ${noko}` : ""}</div>`;
     return;
   }
   if (!w) {
@@ -522,7 +522,7 @@ $("q").addEventListener("input", () => {
   if (!q) return;
   // 打って いる あいだは りれきに 入れない
   if (found || list.length && nearKind !== "part" && nearKind !== "split") { cur = list[0]; today = false; } else cur = null;
-  bunSplit = !found && list.length > 0 && nearKind === "split";
+  bunSplit = !found && list.length > 0 && nearKind === "split"; bunOdd = bunSplit && split.unk > 0;
   // 一覧は 作り直さず、えらんだ しるしだけ つけかえる（1文字ごとに 2回 作って いたのを 1回に）
   drawRight(); document.querySelectorAll("#hits button").forEach((b) => b.setAttribute("aria-current", !!cur && +b.dataset.i === cur.i));
   // 打つのを やめて 2びょう たったら、ひらいて いる ことばを りれきに 入れる（Enter を おさなくても のこる）
