@@ -145,7 +145,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // 「1等星《いっとうせい》」のように、ふりがなが その 数字の 読みで はじまる ときは、数字も いっしょに ふりがなの 下に 入れる（「5番目《ばんめ》」は 漢字だけ）
 const DIGIT_YOMI = ["", "いっ|いち|ひと", "にと|ふた", "さん|みっ", "よん|よっ|よ|し", "ご", "ろく|ろっ", "なな|しち", "はち|はっ", "きゅう|く"];
-const ruby = (s) => esc(s).replace(/(?<!\d)([1-9]?)([一-鿿々]+)《([^》]+)》/g, (m, d, k, r) => d && new RegExp(`^(${DIGIT_YOMI[d]})`).test(r) ? `<ruby>${d}${k}<rt>${r}</rt></ruby>` : `${d}<ruby>${k}<rt>${r}</rt></ruby>`).replace(/【/g, "<mark>").replace(/】/g, "</mark>");
+const ruby = (s) => esc(s).replace(/(?<!\d)(\d*?)([1-9]?)([一-鿿々]+)《([^》]+)》/g, (m, pre, d, k, r) => d && new RegExp(`^(${DIGIT_YOMI[d]})`).test(r) ? `${pre}<ruby>${d}${k}<rt>${r}</rt></ruby>` : `${pre}${d}<ruby>${k}<rt>${r}</rt></ruby>`) /* 12月《がつ》 の ように 2けたの 数の あとも */.replace(/【/g, "<mark>").replace(/】/g, "</mark>");
 const plain = (s) => s.replace(/《[^》]+》/g, "").replace(/ /g, "");
 const toHira = (s) => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
 // 五十音の ならびに する ため、だく点・小さい字・のばす音を そろえる
