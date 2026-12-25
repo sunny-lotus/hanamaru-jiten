@@ -240,11 +240,21 @@ function moto(q, deep = 0) {
 }
 // near() が 何で 見つけたか。"part" は 前の 何文字かが 同じ だけ なので、打ちまちがいとは 言わない
 let nearKind = "", joshi = "", found = false; // found：drawLeft で ぴったり 見つかったか
+// 漢字は そのまま、ひらがなの ところは「漢字か 同じ ひらがな」に あてはめ、読みでも たしかめる
+function mazeGaki(q) {
+  if (!/[一-鿿々]/.test(q) || !/[ぁ-ん]/.test(q) || !/^[ぁ-んー一-鿿々]+$/.test(q)) return [];
+  const runs = q.match(/[一-鿿々]+|[ぁ-んー]+/g), esc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pr = new RegExp("^" + runs.map((r) => /[一-鿿々]/.test(r) ? esc(r) : `(?:[一-鿿々]{1,${Math.ceil(r.length / 2)}}${r.length > 1 ? `(?:${[...r].slice(1).map((_, i) => esc(r.slice(i + 1))).join("|")})?` : ""}|${esc(r)})`).join("") + "$");
+  const yr = new RegExp("^" + runs.map((r) => /[一-鿿々]/.test(r) ? ".+" : esc(r)).join("") + "$");
+  return WORDS.filter((w) => w.p !== q && pr.test(w.p) && yr.test(w.y)).sort((x, y) => !!y.rei - !!x.rei || x.p.length - y.p.length).slice(0, 8);
+}
 function near(q) {
   nearKind = "";
   const fq = fold(q), nq = q.normalize("NFD"), d = (w) => [...w.y.normalize("NFD")].filter((c, i) => c !== nq[i]).length;
   const same = WORDS.filter((w) => w.f === fq && (!q.includes("ー") || w.y.length === q.length)).sort((x, y) => d(x) - d(y));
   if (same.length) { nearKind = "same"; return same.slice(0, 8); }
+  // 漢字と ひらがなを まぜて 書いた とき（友だち → 友達、自てん車 → 自転車、こん虫 → 昆虫）
+  const mz = mazeGaki(q); if (mz.length) { nearKind = "same"; return mz; }
   // のばす 音「ー」で 打った とき（「おーきい」→「おおきい」、「とーきょー」→「とうきょう」）
   if (q.includes("ー")) for (const o of ["お", "う"]) {
     const v = q.replace(/(.)ー/g, (m, c) => { const i = [...c.normalize("NFD")][0], k = "あかさたなはまやらわぁゃ".indexOf(i), n = "いきしちにひみりぃ".indexOf(i), u = "うくすつぬふむゆるぅゅ".indexOf(i), e = "えけせてねへめれぇ".indexOf(i);
@@ -333,11 +343,14 @@ function drawLeft(keep) {
     // 「かいた」のように 見つかる ことばが あっても、ぴったりが なければ もとの 形（書く）を 先に 出す
     const fm = list.length && (q.length >= 3 || /^.[たてだで]$/.test(q)) && !list.some((w) => w.y === q) ? formOf(q) : []; // 「みた」→ 見る も
     // 「おみず」のように ていねいな「お・ご」が ついて いたら、「水」を 先に 出す
+    // 「気もち」のように まぜて 書いて、ほかの ことばの 一部だけ 見つかった ときは「気持ち」を 先に
+    const mz = list.length && !list.some((w) => w.p === q || w.y === q) ? mazeGaki(q) : [];
     const om = list.length && /^[おご]../.test(q) && !list.some((w) => w.y === q) ? WORDS.filter((w) => w.y === q.slice(1)) : [];
     // 「いこう（以降）」「きた（北）」のように ぴったりが あっても、形が かわった もの（行く・来る）を すぐ 下に 出す
     const ex = list.filter((w) => w.y === q), fx = ex.length && /^.+[たてだでうる]$/.test(q) ? formOf(q).filter((w) => !ex.includes(w)).slice(0, 3) : [];
     if (fx.length) list = [...ex, ...fx, ...list.filter((w) => !ex.includes(w) && !fx.includes(w))];
     if (fm.length) { list = [...fm, ...list.filter((w) => !fm.includes(w))]; msg = `「${fm[0].yomi}」の 形が かわった ものかも。${list.length}こ 見《み》つかったよ`; }
+    else if (mz.length) { list = [...mz, ...list.filter((w) => !mz.includes(w))]; msg = `「${mz[0].yomi}」の ことかな？ ${list.length}こ 見《み》つかったよ`; }
     else if (om.length) { list = [...om, ...list.filter((w) => !om.includes(w))]; msg = `「${om[0].yomi}」に「${q[0]}」を つけたのかな？ ${list.length}こ 見《み》つかったよ`; }
     else if (list.length) msg = `${list.length}こ 見《み》つかったよ`;
     else {
