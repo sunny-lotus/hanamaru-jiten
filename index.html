@@ -347,7 +347,7 @@ function drawLeft(keep) {
     empty = mode === "hist" ? "まだ ないよ。ことばを 引《ひ》いて みよう。" : "まだ ないよ。ことばの ページの 「しおりを はさむ」を おしてね。";
   } else {
     msg = "先生《せんせい》への メモ（この 端末《たんまつ》の 中《なか》）";
-    empty = "まだ ないよ。";
+    empty = "まだ ないよ。見《み》つからない ことばが あったら、「先生《せんせい》への メモに のこす」を おしてね。";
   }
   $("msg").innerHTML = (mode === "nakama" && group >= 0 ? `<button type="button" class="lift s" data-g="-1">なかまを えらぶ</button> ` : "") + ruby(msg);
   const pick = mode === "nakama" && group < 0;
