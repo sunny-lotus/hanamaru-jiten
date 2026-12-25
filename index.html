@@ -275,6 +275,7 @@ function near(q) {
 
 // ひらがなの 文を、のって いる ことばに 前から 分ける（長い ことばを 先に）。あいだの「の・は・が」などは とばす
 let YM = null;
+const ONE = "歯葉絵目芽手日火木気毛血根戸巣矢実";
 function split(q) {
   if (q.length < 5 || !/^[ぁ-んー]+$/.test(q)) return [];
   if (!YM) { YM = new Map(); for (const w of WORDS) if (/^[ぁ-んー]+$/.test(w.y)) (YM.get(w.y) || YM.set(w.y, []).get(w.y)).push(w); }
@@ -284,6 +285,8 @@ function split(q) {
   for (let i = 0; i < n; i++) if (best[i] < Infinity) {
     const go = (j, c, s) => { if (best[i] + c < best[j]) { best[j] = best[i] + c; from[j] = [i, s]; } };
     go(i + 1, "のはがをにでとへもやかねよ".includes(q[i]) ? 1.1 : 4, null);
+    // 1文字の ことば（はをみがいた → 歯、えをかいた → 絵）は、あとに「を・が・に」などが つづく ときだけ
+    if ("をがにのもで".includes(q[i + 1] || "x") && YM.has(q[i])) { const one = YM.get(q[i]).filter((w) => ONE.includes(w.p)); if (one.length) go(i + 1, 1.05, rank(one)); }
     for (let j = i + 2; j <= Math.min(n, i + 12); j++) {
       const t = q.slice(i, j), aux = /^(した|して|きた|きて|いた|いて)$/.test(t);
       if (/^(ください|です|でした|ます|ました|だった|から|まで|より|ので|けど)$/.test(t)) go(j, 1.1, null); // ことばの あとに つく もの
