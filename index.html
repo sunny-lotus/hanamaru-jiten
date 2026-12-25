@@ -290,10 +290,8 @@ let YM = null, PM = null;
 // 漢字と ひらがなを まぜて 書いた ことば（友だち → 友達、子ども → 子供）
 const MIX = new Map();
 function mix(t) {
-  if (MIX.has(t)) return MIX.get(t);
-  const m = t.match(/^([一-鿿々]+)([ぁ-ん]{2,3})$/); // ひらがな 1字（日が → 日本画）は 見ない
-  const r = m ? WORDS.filter((w) => w.p.startsWith(m[1]) && w.y.endsWith(m[2]) && /^[一-鿿々]+$/.test(w.p.slice(m[1].length)) && w.p.length > m[1].length) : [];
-  MIX.set(t, r); return r;
+  if (!MIX.has(t)) MIX.set(t, /[ぁ-ん]/.test(t) && t.length <= 8 && (t.match(/[ぁ-んー]+/g) || []).every((r) => r.length >= 2) ? mazeGaki(t) : []); // ひらがな 1字（見た → 見方）は 見ない // こん虫・自てん車・目ざまし も（まぜ書きの しくみを つかう）
+  return MIX.get(t);
 }
 const ONE = "歯葉絵目芽手日火木気毛血根戸巣矢実";
 function split(q) {
