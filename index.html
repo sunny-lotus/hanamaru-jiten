@@ -481,16 +481,20 @@ function drawRight() {
   const w = cur, q = query();
   $("ribbon").hidden = !w || !fav.includes(w.id);
   $("foot").hidden = !w;
+  const done = memo.some((m) => m.q === q);
+  const noko = `<button type="button" class="lift" id="noko" ${done ? "disabled" : ""}>${ruby(done ? "メモに のこしたよ" : "先生《せんせい》への メモに のこす")}</button>`;
   if (!w && bunSplit && mode === "find" && q) { // 文で 打った とき：ことばは 左に 見つかって いるので「のって いない」とは 言わない
+    // 「ぽけもんかーど」のような のって いない ことばも 分けられて しまうので、メモにも のこせるように する
     $("entry").innerHTML = `<div class="none k"><img src="common/img/niji.png" alt="">
-      <p>${ruby("文《ぶん》の 中《なか》の ことばを ならべたよ。しらべたい ことばを えらんでね。")}</p></div>`;
+      <p>${ruby("文《ぶん》の 中《なか》の ことばを ならべたよ。しらべたい ことばを えらんでね。")}</p>
+      <p>${ruby(`「${q}」で ひとつの ことばなら、先生《せんせい》への メモに のこせるよ。`)}</p>
+      ${noko}</div>`;
     return;
   }
   if (!w) {
-    const done = memo.some((m) => m.q === q);
     $("entry").innerHTML = `<div class="none k"><img src="common/img/hana-komatta.png" alt="">
       <p>${ruby(`「${q}」は まだ のって いないよ。`)}</p>
-      <button type="button" class="lift" id="noko" ${done ? "disabled" : ""}>${ruby(done ? "メモに のこしたよ" : "先生《せんせい》への メモに のこす")}</button></div>`;
+      ${noko}</div>`;
     return;
   }
   $("entry").innerHTML = `<div class="head"><span>${today ? "きょうの ことば" : w.yomi}</span><button type="button" class="lift s" id="shiori" aria-pressed="${fav.includes(w.id)}">${fav.includes(w.id) ? "しおりを はずす" : "しおりを はさむ"}</button></div>
