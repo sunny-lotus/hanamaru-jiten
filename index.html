@@ -41,6 +41,7 @@ h1 span{display:inline-block;animation:yura 3.6s ease-in-out infinite;animation-
 .find input::placeholder{color:var(--mute);font-weight:400;font-size:16px}
 .modes{display:flex;gap:8px}
 .modes button{flex:1;padding:0;white-space:nowrap}
+@media (min-width:821px) and (max-width:959px){.book{grid-template-columns:1fr 1fr}.modes{gap:4px}.modes button{min-width:0}} /* この 幅では 5つの ボタンが さがす らんより 右へ はみ出して いた。左の ページを 少し 広く する */
 .msg .lift{color:var(--ink);margin-right:8px}
 .modes button[aria-pressed="true"],.chars button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 #shiori[aria-pressed="true"]{background:var(--ts)}
