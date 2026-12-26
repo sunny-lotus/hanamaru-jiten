@@ -486,7 +486,9 @@ function drawRight() {
   $("ribbon").hidden = !w || !fav.includes(w.id);
   $("foot").hidden = !w;
   const done = memo.some((m) => m.q === q);
-  const noko = `<button type="button" class="lift" id="noko" ${done ? "disabled" : ""}>${ruby(done ? "メモに のこしたよ" : "先生《せんせい》への メモに のこす")}</button>`;
+  // のこした あとは、わくの ない 字で「のこしたよ」と 出し、まちがえた ときの ために「とりけす」を おけるように する（前は おせない ボタンが わくつきで のこって いた）
+  const noko = done ? `<p>${ruby("先生《せんせい》への メモに のこしたよ。")}</p><button type="button" class="lift s" id="nokoUndo">とりけす</button>`
+    : `<button type="button" class="lift" id="noko">${ruby("先生《せんせい》への メモに のこす")}</button>`;
   if (!w && bunSplit && mode === "find" && q) { // 文で 打った とき：ことばは 左に 見つかって いるので「のって いない」とは 言わない
     // 「ぽけもんかーど」のような のって いない ことばも 分けられて しまうので、わからない 字が ある ときは メモにも のこせるように する
     $("entry").innerHTML = `<div class="none k"><img src="common/img/niji.png" alt="">
@@ -604,6 +606,7 @@ $("right").addEventListener("click", (e) => {
   } else if (b.id === "shiori") {
     fav = fav.includes(cur.id) ? fav.filter((x) => x !== cur.id) : [cur.id, ...fav]; save("shiori", fav); drawRight(); if (mode === "fav") drawLeft(true);
   } else if (b.id === "noko") { memo = [{ q: query() }, ...memo]; save("memo", memo); drawRight(); }
+  else if (b.id === "nokoUndo") { const q = query(); memo = memo.filter((m) => m.q !== q); save("memo", memo); drawRight(); }
 });
 
 // はじめは「きょうの ことば」（日づけで きまる）
