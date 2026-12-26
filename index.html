@@ -557,6 +557,8 @@ $("hits").addEventListener("keydown", (e) => {
   const n = bs[e.key === "Home" ? 0 : e.key === "End" ? bs.length - 1 : Math.max(0, Math.min(bs.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))];
   e.preventDefault(); bs.forEach((x) => { x.tabIndex = x === n ? 0 : -1; }); n.focus();
 });
+// 「ほんとうに けす」の あと ほかの ところを おしたら、もとに もどす（あとで うっかり おして ぜんぶ 消えないように）
+document.addEventListener("click", (e) => { if (!wipe || e.target.closest('[data-t="wipe"]')) return; wipe = false; const w = $("tools").querySelector('[data-t="wipe"]'); if (w) w.textContent = mode === "hist" ? "りれきを ぜんぶ けす" : "ぜんぶ けす"; }, true);
 $("modes").addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (!b) return; mode = b.dataset.m; wipe = false; more = false; if (mode === "nakama") { group = -1; gRow = ""; } $("q").value = ""; drawLeft(); if (!cur) startWord(); });
 $("tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-r]"); if (!b) return;
   // なかまを 見て いる ときは、その 中を 行で しぼる
