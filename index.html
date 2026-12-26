@@ -332,6 +332,7 @@ function item(w) {
   return `<li><button type="button" class="k" data-i="${w.i}" aria-current="${w === cur}">${w.yomi}${w.p !== w.yomi ? `<small>${esc(w.p)}</small>` : ""}</button></li>`;
 }
 const CUT = 150; let more = false, follow = false;
+let leftList = []; // 左の ページの 一覧（なかま・りれき・しおり・さがした 結果）。「まえ」「つぎ」は この 中で うごく
 function drawLeft(keep) {
   const q = query(), top = $("hits").scrollTop;
   let list = [], msg = "", empty = ""; found = false;
@@ -374,6 +375,7 @@ function drawLeft(keep) {
     msg = "先生《せんせい》への メモ（この 端末《たんまつ》の 中《なか》）";
     empty = "まだ ないよ。見《み》つからない ことばが あったら、「先生《せんせい》への メモに のこす」を おしてね。";
   }
+  leftList = mode === "nakama" && group >= 0 || mode === "hist" || mode === "fav" || mode === "find" && q ? list : [];
   $("msg").innerHTML = (mode === "nakama" && group >= 0 ? `<button type="button" class="lift s" data-g="-1">なかまを えらぶ</button> ` : "") + ruby(msg);
   const pick = mode === "nakama" && group < 0;
   // 1文字だけ 打った ときや 大きな なかまでは 何百こも 出るので、はじめは 150こだけ 作る（おそい 端末で 打つたびに もたつかない ように）
@@ -505,8 +507,10 @@ function drawRight() {
     ${w.hana ? `    <div class="says${w.imi.includes("|") ? " s" : ""}"><img src="${NIJI}" alt="にじまらいおん"><div><span class="label">にた ことば</span><div class="syn k">${synHTML(w)}</div></div></div>
     <div class="says${w.imi.includes("|") ? " s" : ""}"><img src="common/img/hana-happy.png" alt="はなまらいおん"><p class="k">${ruby(w.hana)}</p></div>` : (w.nita ? `<div class="says${w.imi.includes("|") ? " s" : ""}"><img src="${NIJI}" alt="にじまらいおん"><div><span class="label">にた ことば</span><div class="syn k">${synHTML(w)}</div></div></div>` : "") + kanjiHTML(w).replace(/<img [^>]*>/, (m) => w.nita ? m.replace("<img ", '<img style="visibility:hidden" ') : m)}
     <div class="tags"><span>なかま</span>${w.nakama.map((i) => `<button type="button" class="lift s" data-g="${i}">${ruby(NAKAMA[i])}</button>`).join("")}</div>`;
-  $("foot").innerHTML = `<button type="button" class="lift s" data-i="${(w.i + WORDS.length - 1) % WORDS.length}" aria-label="まえの ことば">まえ</button>
-    <button type="button" class="lift s" data-i="${(w.i + 1) % WORDS.length}" aria-label="つぎの ことば">つぎ</button>`;
+  // なかまなどを 見て いる ときは、その 一覧の 中で となりへ（「生き物」の つぎが「生き物」でない ことばに ならない）
+  const L = leftList.length > 1 && leftList.indexOf(w), pv = L >= 0 && L !== false ? leftList[(L + leftList.length - 1) % leftList.length].i : (w.i + WORDS.length - 1) % WORDS.length, nx = L >= 0 && L !== false ? leftList[(L + 1) % leftList.length].i : (w.i + 1) % WORDS.length;
+  $("foot").innerHTML = `<button type="button" class="lift s" data-i="${pv}" aria-label="まえの ことば">まえ</button>
+    <button type="button" class="lift s" data-i="${nx}" aria-label="つぎの ことば">つぎ</button>`;
 }
 function open(w, fromUser = true) {
   cur = w; today = !fromUser;
@@ -585,6 +589,8 @@ $("right").addEventListener("click", (e) => {
     // つぎ・まえや にた ことばで とんだ ときは、左の ページも その ところを ひらく
     const r = Object.keys(ROWS).find((k) => ROWS[k].includes(w.f[0]));
     // さがした 一覧・しおり・なかまなどに その ことばが あれば、左は そのまま（「ねこ」で さがして「つぎ」を おしても、さがした 一覧が きえない）
+    // なかまの 一覧で、まだ 作って いない「のこり」の ところへ すすむ ときは、のこりも 作る
+    if (leftList.includes(w) && !$("hits").querySelector(`[data-i="${w.i}"]`)) { more = true; drawLeft(true); }
     const have = $("hits").querySelector(`[data-i="${w.i}"]`);
     if (have && (mode !== "find" || $("q").value || ch)) { open(w); $("hits").scrollTop = have.offsetTop - $("hits").offsetTop - 96; return; }
     // 左が もう 同じ 行の 一覧なら 作り直さない（「つぎ」を おす たびに 1500こを 作り直して いて、おそい 端末で 1びょう かかった）
