@@ -82,6 +82,7 @@ h1 span{display:inline-block;animation:yura 3.6s ease-in-out infinite;animation-
 .says img{height:96px;width:96px;object-fit:contain;flex:none}
 .says.s{margin-top:0}
 .says.s img{height:72px;width:96px}
+@media (max-height:700px){.says.s img{height:48px}} /* Chromebook の ブラウザ（高さ 650px ほど）で、「なか」など 長い ことばの「なかま」が 下に 切れて いた */
 .says p{margin:0;font-size:16px;line-height:1.9}
 .says .label{font-family:"BIZ UDPGothic",sans-serif;font-size:13px;font-weight:700;color:var(--mute)}
 .syn{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
