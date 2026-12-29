@@ -64,9 +64,11 @@ h1 span{display:inline-block;animation:yura 3.6s ease-in-out infinite;animation-
 
 /* 右：ことばの ページ */
 .entry{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
-.head{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:var(--mute);min-height:40px}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:16px;font-weight:700;color:var(--mute);min-height:40px}
+.head>span{white-space:nowrap} /* 長い 読みが「わ／がみ」と ことばの とちゅうで 切れて いた。切れる ときは「しおりを はさむ」を 下の 行へ */
 .head .lift{margin-left:auto;color:var(--ink);flex:none}
 .entry h2{margin:0;font-size:28px;line-height:1.9}
+.entry h2.long{font-size:20px;line-height:2.2} /* 10文字 いじょうの ことわざは、28px だと スマホで「我が／身」と とちゅうで 切れた */
 .entry dl{margin:0}
 .entry dt{font-size:13px;font-weight:700;color:var(--t);filter:brightness(.75)}
 .entry dd{margin:0 0 8px;font-size:20px;line-height:1.8}
@@ -505,7 +507,7 @@ function drawRight() {
     return;
   }
   $("entry").innerHTML = `<div class="head"><span>${today ? "きょうの ことば" : w.yomi}</span><button type="button" class="lift s" id="shiori" aria-pressed="${fav.includes(w.id)}">${fav.includes(w.id) ? "しおりを はずす" : "しおりを はさむ"}</button></div>
-    <h2 class="k">${ruby(w.w)}</h2>
+    <h2 class="k${w.p.length > 9 ? " long" : ""}">${ruby(w.w)}</h2>
     <dl>
       ${senseHTML(w)}
     </dl>
