@@ -7,16 +7,18 @@
 <title>はなまるじてん</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Klee+One:wght@600&display=swap" rel="stylesheet">
+<!-- 字は あとから 入れかわる。ふつうに 読むと、字の サーバーが おそい とき 画面が 白い ままに なる -->
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Klee+One:wght@600&display=swap" rel="stylesheet" media="print" onload="this.onload=null;this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Klee+One:wght@600&display=swap" rel="stylesheet"></noscript>
 <style>
 /* きまり：紙・すみ色の線2px・角14px・文字 13/16/20/28・余白 8の倍数・さわれる ものだけ 囲む */
-:root{--paper:#fbf7f0;--ink:#2b2118;--mute:#75695c;--line:#d9cdbb;--white:#fff;--r:14px;--t:#4f9a5b;--ts:#e3f0df}
+:root{--klee:"Klee One","UD Digi Kyokasho NP","UD デジタル 教科書体 NP","UD Digi Kyokasho NP-R","UD デジタル 教科書体 NP-R","YuKyokasho","Klee",sans-serif;--gothic:"BIZ UDPGothic","Yu Gothic UI","Hiragino Sans","Noto Sans JP","Noto Sans CJK JP",sans-serif;--paper:#fbf7f0;--ink:#2b2118;--mute:#75695c;--line:#d9cdbb;--white:#fff;--r:14px;--t:#4f9a5b;--ts:#e3f0df}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%}
-body{font-family:"BIZ UDPGothic",sans-serif;font-size:16px;line-height:1.7;color:var(--ink);background:#cfe3c9;word-break:keep-all;overflow-wrap:anywhere}
-.k{font-family:"Klee One",serif;font-weight:600}
-rt{font-family:"BIZ UDPGothic",sans-serif;font-weight:400;font-size:.5em}
+body{font-family:var(--gothic);font-size:16px;line-height:1.7;color:var(--ink);background:#cfe3c9;word-break:keep-all;overflow-wrap:anywhere}
+.k{font-family:var(--klee);font-weight:600}
+rt{font-family:var(--gothic);font-weight:400;font-size:.5em}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--t);outline-offset:2px}
@@ -76,18 +78,18 @@ h1 span{display:inline-block;animation:yura 3.6s ease-in-out infinite;animation-
 .entry mark{background:linear-gradient(transparent 60%,#ffe08a 60%);color:inherit}
 .senses{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .senses li{display:flex;gap:8px}
-.senses b{font-family:"BIZ UDPGothic",sans-serif;color:var(--t);filter:brightness(.75);line-height:1.8}
+.senses b{font-family:var(--gothic);color:var(--t);filter:brightness(.75);line-height:1.8}
 .senses p{margin:0;line-height:1.7}
 .senses .rei{font-size:16px}
-.senses .rei::before{content:"れい";font-family:"BIZ UDPGothic",sans-serif;font-size:13px;font-weight:700;color:var(--mute);margin-right:8px}
-.kyoka{font-family:"BIZ UDPGothic",sans-serif;font-size:13px;font-weight:700;background:var(--ts);padding:0 8px;margin-right:8px}
+.senses .rei::before{content:"れい";font-family:var(--gothic);font-size:13px;font-weight:700;color:var(--mute);margin-right:8px}
+.kyoka{font-family:var(--gothic);font-size:13px;font-weight:700;background:var(--ts);padding:0 8px;margin-right:8px}
 .says{display:flex;gap:16px;align-items:center;margin-top:8px}
 .says img{height:96px;width:96px;object-fit:contain;flex:none}
 .says.s{margin-top:0}
 .says.s img{height:72px;width:96px}
 @media (max-height:700px){.says.s img{height:48px}} /* Chromebook の ブラウザ（高さ 650px ほど）で、「なか」など 長い ことばの「なかま」が 下に 切れて いた */
 .says p{margin:0;font-size:16px;line-height:1.9}
-.says .label{font-family:"BIZ UDPGothic",sans-serif;font-size:13px;font-weight:700;color:var(--mute)}
+.says .label{font-family:var(--gothic);font-size:13px;font-weight:700;color:var(--mute)}
 .syn{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
 .syn .lift{line-height:1.9}
 .foot{display:flex;justify-content:space-between;gap:8px;align-items:center;padding-top:8px;border-top:2px solid var(--line)}
